@@ -73,46 +73,51 @@ class DeviceDialog:
         self.link.url = code.verification_uri
 
 
-def main(page: ft.Page) -> None:
-    page.title = "Git Play"
-    state = {"running": False}
-    launcher = ft.UrlLauncher()
+class SignInScreen:
+    """Sign-in button plus the device-code dialog.
 
-    button = build_login_button(lambda e: start_login())
+    ``on_signed_in`` receives a ready GitPlay client and the user's profile
+    once the flow completes. The blocking poll runs on a worker thread; UI
+    updates come back through ``page.run_task``.
+    """
 
-    def set_button_enabled(enabled: bool) -> None:
-        button.disabled = not enabled
-        button.update()
+    def __init__(self, page: ft.Page, on_signed_in) -> None:
+        self.page = page
+        self.on_signed_in = on_signed_in
+        self.launcher = ft.UrlLauncher()
+        self.running = False
+        self.button = build_login_button(lambda e: self.start())
 
-    def finish(message: str) -> None:
-        state["running"] = False
-        set_button_enabled(True)
-        page.show_dialog(ft.SnackBar(ft.Text(message)))
+    def control(self) -> ft.Control:
+        return ft.Column(
+            [self.button],
+            alignment=ft.MainAxisAlignment.CENTER,
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            expand=True,
+        )
 
-    def start_login() -> None:
-        if state["running"]:
+    def set_enabled(self, enabled: bool) -> None:
+        self.button.disabled = not enabled
+        self.button.update()
+
+    def start(self) -> None:
+        if self.running:
             return
-        state["running"] = True
-        set_button_enabled(False)
+        self.running = True
+        self.set_enabled(False)
 
         cancelled = threading.Event()
-        dialog = DeviceDialog(on_cancel=lambda ev: cancel())
-
-        def cancel() -> None:
-            cancelled.set()
-            state["running"] = False
-            page.pop_dialog()
-            set_button_enabled(True)
+        dialog = DeviceDialog(on_cancel=lambda ev: self.cancel(cancelled))
 
         async def show_code(code: DeviceCode) -> None:
             if cancelled.is_set():
                 return
             dialog.show_code(code)
-            page.show_dialog(dialog.dialog)
-            await launcher.launch_url(code.verification_uri)
+            self.page.show_dialog(dialog.dialog)
+            await self.launcher.launch_url(code.verification_uri)
 
         def on_code(code: DeviceCode) -> None:
-            page.run_task(show_code, code)
+            self.page.run_task(show_code, code)
 
         def work() -> None:
             try:
@@ -121,26 +126,38 @@ def main(page: ft.Page) -> None:
             except GitPlayError as exc:
                 if cancelled.is_set():
                     return
-                message = f"登录失败：{exc}"
-            else:
-                message = f"登录成功：{profile.login}"
-            page.run_task(close_and_report, message)
+                self.page.run_task(self.fail, str(exc))
+                return
+            self.page.run_task(self.succeed, client, profile)
 
-        async def close_and_report(message: str) -> None:
-            if not cancelled.is_set():
-                page.pop_dialog()
-            finish(message)
+        self.page.run_thread(work)
 
-        page.run_thread(work)
+    def cancel(self, cancelled: threading.Event) -> None:
+        cancelled.set()
+        self.running = False
+        self.page.pop_dialog()
+        self.set_enabled(True)
 
-    page.add(
-        ft.Column(
-            [button],
-            alignment=ft.MainAxisAlignment.CENTER,
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            expand=True,
-        )
-    )
+    async def fail(self, message: str) -> None:
+        self.running = False
+        self.page.pop_dialog()
+        self.set_enabled(True)
+        self.page.show_dialog(ft.SnackBar(ft.Text(f"登录失败：{message}")))
+
+    async def succeed(self, client, profile) -> None:
+        self.running = False
+        self.page.pop_dialog()
+        self.set_enabled(True)
+        self.on_signed_in(client, profile)
+
+
+def main(page: ft.Page) -> None:
+    page.title = "Git Play"
+
+    def on_signed_in(client, profile) -> None:
+        page.show_dialog(ft.SnackBar(ft.Text(f"登录成功：{profile.login}")))
+
+    page.add(SignInScreen(page, on_signed_in).control())
 
 
 if __name__ == "__main__":
