@@ -49,6 +49,7 @@ class RepoSummary:
     description: str | None
     private: bool
     archived: bool
+    fork: bool
     html_url: str
     clone_url: str
     ssh_url: str
@@ -82,6 +83,7 @@ def repo_summary(repo) -> RepoSummary:
         description=repo.description,
         private=repo.private,
         archived=repo.archived,
+        fork=repo.fork,
         html_url=repo.html_url,
         clone_url=repo.clone_url,
         ssh_url=repo.ssh_url,

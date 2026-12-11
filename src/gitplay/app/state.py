@@ -24,6 +24,7 @@ class AppState:
         self.selected_repo: str | None = None
         self.loading = False
         self.load_error: str | None = None
+        self.repositories: repositories.RepositoriesView | None = None
 
     @property
     def is_dark(self) -> bool:
@@ -55,9 +56,13 @@ class AppState:
         self.repo_filter = value
         self.render_current()
 
-    def search(self, value: str) -> None:
+    def remember_query(self, value: str) -> None:
+        """Store the search text without re-rendering.
+
+        The repositories view filters itself in place; re-rendering here would
+        rebuild its text field and drop focus mid-typing.
+        """
         self.query = value
-        self.render_current()
 
     def render(self, body: ft.Control) -> None:
         self.page.bgcolor = self.palette.canvas_default
@@ -125,22 +130,21 @@ class AppState:
     def render_repositories(self) -> None:
         if self.profile is None:
             return
-        self.render(
-            repositories.build(
-                self.profile,
-                self.repos,
-                self.palette,
-                self.open_url,
-                self.navigate,
-                self.logout,
-                active_filter=self.repo_filter,
-                query=self.query,
-                on_filter=self.apply_filter,
-                on_search=self.search,
-                on_new=self.new_repository,
-                on_open=self.open_repository,
-            )
+        self.repositories = repositories.RepositoriesView(
+            self.profile,
+            self.repos,
+            self.palette,
+            self.open_url,
+            self.navigate,
+            self.logout,
+            active_filter=self.repo_filter,
+            query=self.query,
+            on_filter=self.apply_filter,
+            on_query=self.remember_query,
+            on_new=self.new_repository,
+            on_open=self.open_repository,
         )
+        self.render(self.repositories.control())
 
     def render_repository(self, full_name: str) -> bool:
         if self.profile is None:

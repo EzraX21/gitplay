@@ -86,6 +86,7 @@ def make_repo(name: str) -> RepoSummary:
         description=f"The {name} repository",
         private=False,
         archived=False,
+        fork=False,
         html_url=f"https://github.com/octocat/{name}",
         clone_url=f"https://github.com/octocat/{name}.git",
         ssh_url=f"git@github.com:octocat/{name}.git",
