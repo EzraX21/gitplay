@@ -93,8 +93,13 @@ DARK = Palette(
     control_border="#3D444D",
 )
 
+# Primer's --fontStack-sansSerif, verbatim: Mona Sans first, then the system
+# stack. Mona Sans is OFL-1.1 and vendored under assets/fonts.
+FONT_FAMILY = "Mona Sans"
+FONT_ASSET = "fonts/Mona-Sans.ttf"
 FONT_STACK = (
-    "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif"
+    "Mona Sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', "
+    "Helvetica, Arial, sans-serif"
 )
 
 MONO_STACK = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace"

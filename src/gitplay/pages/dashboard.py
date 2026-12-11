@@ -5,6 +5,7 @@ from collections.abc import Callable
 import flet as ft
 
 from gitplay.api.entities import RepoSummary, UserProfile
+from gitplay.ui import octicons
 from gitplay.ui.components import (
     action_link,
     card,
@@ -16,6 +17,7 @@ from gitplay.ui.components import (
     repo_row,
 )
 from gitplay.ui.layout import shell
+from gitplay.ui.octicons import octicon
 from gitplay.ui.theme import (
     META,
     SECTION,
@@ -71,7 +73,7 @@ def _loading_block(palette: Palette) -> ft.Container:
 
 def _error_block(message: str, palette: Palette, on_retry: Action | None) -> ft.Container:
     controls: list[ft.Control] = [
-        ft.Icon(ft.Icons.ERROR_OUTLINE, size=24, color=palette.fg_danger),
+        octicon(octicons.ALERT, palette.fg_danger, size=24),
         heading("无法加载仓库", palette),
         muted(message, palette, scale=META),
     ]
@@ -89,7 +91,7 @@ def _error_block(message: str, palette: Palette, on_retry: Action | None) -> ft.
 
 def _empty_block(palette: Palette, on_new: Action | None) -> ft.Container:
     controls: list[ft.Control] = [
-        ft.Icon(ft.Icons.BOOK_OUTLINED, size=24, color=palette.fg_muted),
+        octicon(octicons.REPO, palette.fg_muted, size=24),
         heading("还没有仓库", palette),
         muted("新建一个仓库后就会出现在这里。", palette, scale=META),
     ]
