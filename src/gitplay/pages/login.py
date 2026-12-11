@@ -92,11 +92,14 @@ class SignInScreen:
         self.button = build_login_button(lambda e: self.start())
 
     def control(self) -> ft.Control:
-        return ft.Column(
-            [self.button],
-            alignment=ft.MainAxisAlignment.CENTER,
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+        # A bare Column only takes the width of its children, so its
+        # horizontal_alignment has nothing to centre within and the button
+        # ends up pinned to the left edge. The container fills the page and
+        # centres the button in both axes.
+        return ft.Container(
+            content=self.button,
             expand=True,
+            alignment=ft.Alignment.CENTER,
         )
 
     def set_enabled(self, enabled: bool) -> None:
