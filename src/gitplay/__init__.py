@@ -1,4 +1,4 @@
 def main() -> None:
-    from gitplay.api.main import main as cli_main
+    from gitplay.api.cli import main as cli_main
 
     raise SystemExit(cli_main())
