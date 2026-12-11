@@ -5,9 +5,18 @@ from collections.abc import Callable
 import flet as ft
 
 from gitplay.api.entities import RepoSummary, UserProfile
-from gitplay.ui.components import card, counter, heading, muted, repo_row
+from gitplay.ui.components import (
+    button,
+    card,
+    counter,
+    heading,
+    profile_sidebar,
+    repo_row,
+    search_input,
+    text,
+)
 from gitplay.ui.layout import shell
-from gitplay.ui.theme import RADIUS, Palette
+from gitplay.ui.theme import BODY, SECTION, SIDEBAR_GAP, SIDEBAR_WIDTH, SPACE_LG, SPACE_SM, Palette
 
 OpenUrl = Callable[[str], None]
 OpenRepo = Callable[[str], None]
@@ -59,61 +68,17 @@ def visible_repos(
     ]
 
 
-def _filter_tabs(
+def _filter_buttons(
     active: str | None, palette: Palette, on_filter: Callable[[str | None], None]
 ) -> ft.Row:
-    tabs = []
-    for label, value in FILTERS:
-        selected = value == active
-        tabs.append(
-            ft.Container(
-                content=ft.Row(
-                    [
-                        ft.Text(
-                            label,
-                            size=14,
-                            color=palette.fg_default if selected else palette.fg_muted,
-                        )
-                    ],
-                    tight=True,
-                ),
-                padding=ft.Padding.symmetric(horizontal=12, vertical=8),
-                border=ft.Border.only(
-                    bottom=ft.BorderSide(2, "#FD8C73" if selected else "transparent")
-                ),
-                on_click=lambda e, v=value: on_filter(v),
-                ink=True,
-            )
-        )
-    return ft.Row(tabs, spacing=4, tight=True)
-
-
-def _search_field(query: str, palette: Palette, on_change) -> ft.TextField:
-    return ft.TextField(
-        value=query,
-        hint_text="搜索仓库…",
-        width=320,
-        height=34,
-        text_size=14,
-        content_padding=ft.Padding.symmetric(horizontal=12, vertical=6),
-        border_color=palette.border_default,
-        focused_border_color=palette.accent_emphasis,
-        border_radius=RADIUS,
-        on_change=on_change,
-    )
-
-
-def _new_button(palette: Palette, on_new: Callable[[], None]) -> ft.FilledButton:
-    return ft.FilledButton(
-        "新建",
-        icon=ft.Icons.ADD,
-        on_click=lambda e: on_new(),
-        style=ft.ButtonStyle(
-            bgcolor=palette.success_emphasis,
-            color=palette.fg_on_emphasis,
-            shape=ft.RoundedRectangleBorder(radius=RADIUS),
-            padding=ft.Padding.symmetric(horizontal=12, vertical=8),
-        ),
+    """The filter row, styled like github.com's repository toolbar buttons."""
+    return ft.Row(
+        [
+            button(label, palette, lambda v=value: on_filter(v), active=value == active)
+            for label, value in FILTERS
+        ],
+        spacing=SPACE_SM,
+        tight=True,
     )
 
 
@@ -122,11 +87,16 @@ def _empty(palette: Palette) -> ft.Container:
         ft.Column(
             [
                 ft.Icon(ft.Icons.BOOK_OUTLINED, size=32, color=palette.fg_muted),
-                heading("没有找到仓库", palette, size=16),
-                muted("换个筛选条件或关键词试试。", palette, size=13),
+                heading("没有找到仓库", palette),
+                text(
+                    "换个筛选条件或关键词试试。",
+                    palette,
+                    BODY,
+                    color=palette.fg_muted,
+                ),
             ],
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=8,
+            spacing=SPACE_SM,
             tight=True,
         ),
         palette,
@@ -142,14 +112,12 @@ def _listing(
 ) -> ft.Control:
     if not repos:
         return _empty(palette)
-    return card(
-        ft.Column(
-            [repo_row(repo, palette, open_url, on_open=on_open) for repo in repos],
-            spacing=0,
-            tight=True,
-        ),
-        palette,
-        padding=0,
+    return ft.Column(
+        [repo_row(repo, palette, open_url, on_open=on_open) for repo in repos],
+        spacing=0,
+        tight=True,
+        # rows must span the column so their bottom rule runs edge to edge
+        horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
     )
 
 
@@ -168,7 +136,7 @@ def _is_mounted(control: ft.Control) -> bool:
 
 
 class RepositoriesView:
-    """The repository list together with its search box and filter tabs.
+    """The repository list together with its search box and filter buttons.
 
     Search filters in place rather than asking the app to rebuild the page.
     A rebuild hands back a brand-new ``TextField``, so the one being typed in
@@ -206,7 +174,13 @@ class RepositoriesView:
 
         self.count = counter(str(len(self.visible)), palette)
         self.listing = ft.Container(content=self._listing())
-        self.search = _search_field(query, palette, self._search_changed)
+        self.search = search_input(
+            query,
+            palette,
+            self._search_changed,
+            hint="搜索仓库…",
+            width=320,
+        )
 
     @property
     def visible(self) -> list[RepoSummary]:
@@ -232,31 +206,61 @@ class RepositoriesView:
     def control(self) -> ft.Control:
         header = ft.Row(
             [
-                ft.Icon(ft.Icons.BOOK_OUTLINED, size=20, color=self.palette.fg_default),
-                heading("仓库", self.palette, size=20),
+                ft.Text(
+                    "仓库",
+                    size=SECTION.size,
+                    weight=ft.FontWeight.W_600,
+                    color=self.palette.fg_default,
+                ),
                 self.count,
             ],
-            spacing=8,
+            spacing=SPACE_SM,
             tight=True,
         )
+        header = ft.Container(
+            content=header,
+            padding=ft.Padding.only(bottom=SPACE_SM),
+            border=ft.Border.only(bottom=ft.BorderSide(1, self.palette.border_default)),
+        )
+
+        # github.com keeps the search box and the filter controls on one row
         toolbar = ft.Row(
             [
-                self.search,
-                ft.Container(expand=True),
-                _new_button(self.palette, self.on_new),
+                ft.Container(content=self.search, expand=True),
+                _filter_buttons(self.active_filter, self.palette, self.on_filter),
+                button("新建", self.palette, self.on_new, primary=True),
             ],
+            spacing=SPACE_SM,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
-        body = ft.Column(
+
+        content = ft.Column(
             [
                 header,
-                _filter_tabs(self.active_filter, self.palette, self.on_filter),
+                ft.Container(height=SPACE_SM),
                 toolbar,
+                ft.Container(height=SPACE_LG),
                 self.listing,
             ],
-            spacing=16,
+            spacing=0,
             expand=True,
             scroll=ft.ScrollMode.AUTO,
+        )
+
+        # GitHub's profile pages put the 296px sidebar on the left, which is why
+        # the content column starts at 32 + 296 + 24 = 352px on the site.
+        body = ft.Row(
+            [
+                ft.Container(
+                    content=profile_sidebar(self.profile, self.palette, self.open_url),
+                    width=SIDEBAR_WIDTH,
+                ),
+                ft.Container(width=SIDEBAR_GAP),
+                content,
+            ],
+            spacing=0,
+            expand=True,
+            vertical_alignment=ft.CrossAxisAlignment.START,
         )
         return shell(
             self.profile, self.palette, "/repositories", body, self.on_navigate, self.on_logout
