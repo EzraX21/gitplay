@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-gitplay = "gitplay.api.main:main"
+gitplay = "gitplay.api.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.12,<0.14.0"]

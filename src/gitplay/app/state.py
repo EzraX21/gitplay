@@ -5,6 +5,7 @@ import flet as ft
 from gitplay.api import GitPlay, GitPlayError
 from gitplay.api.entities import RepoSummary, UserProfile
 from gitplay.pages import dashboard, repositories, repository
+from gitplay.pages.login import SignInScreen
 from gitplay.ui.theme import Palette, palette_for
 
 ROUTE_DASHBOARD = "/"
@@ -245,8 +246,6 @@ def _login_brightness(page: ft.Page, e: ft.Event) -> None:
 
 
 def show_login(page: ft.Page) -> None:
-    from gitplay.login import SignInScreen
-
     def on_signed_in(client: GitPlay, profile: UserProfile) -> None:
         app = AppState(page)
         app.client = client
@@ -257,15 +256,3 @@ def show_login(page: ft.Page) -> None:
     page.on_platform_brightness_change = lambda e: _login_brightness(page, e)
     page.controls.clear()
     page.add(SignInScreen(page, on_signed_in).control())
-
-
-def main(page: ft.Page) -> None:
-    page.title = "GitPlay"
-    page.theme_mode = ft.ThemeMode.SYSTEM
-    page.padding = 0
-    page.bgcolor = palette_for(page.platform_brightness == ft.Brightness.DARK).canvas_default
-    show_login(page)
-
-
-if __name__ == "__main__":
-    ft.run(main=main)

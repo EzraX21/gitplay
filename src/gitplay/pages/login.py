@@ -149,16 +149,3 @@ class SignInScreen:
         self.page.pop_dialog()
         self.set_enabled(True)
         self.on_signed_in(client, profile)
-
-
-def main(page: ft.Page) -> None:
-    page.title = "Git Play"
-
-    def on_signed_in(client, profile) -> None:
-        page.show_dialog(ft.SnackBar(ft.Text(f"登录成功：{profile.login}")))
-
-    page.add(SignInScreen(page, on_signed_in).control())
-
-
-if __name__ == "__main__":
-    ft.run(main=main)
