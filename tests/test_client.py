@@ -17,6 +17,7 @@ class FakeRepo:
     description = None
     private = False
     archived = False
+    fork = False
     html_url = "https://github.com/octocat/hello"
     clone_url = "https://github.com/octocat/hello.git"
     ssh_url = "git@github.com:octocat/hello.git"
