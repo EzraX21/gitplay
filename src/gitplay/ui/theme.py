@@ -1,12 +1,17 @@
 """GitHub's Primer design tokens, transcribed from @primer/primitives.
 
-Values are the light and dark theme colours GitHub itself renders, so the
-pages match github.com rather than approximating it.
+Every number here was read off github.com with getComputedStyle rather than
+guessed, so the app lays out the way the site does. The measurements and the
+pages they came from are recorded in ``tests/test_github_parity.py``.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+# Flet writes eight-digit colours as #AARRGGBB, the reverse of CSS. Primer's
+# rgba(209,217,224,.7) is therefore "#B3D1D9E0" here, not "#D1D9E0B3": written
+# the CSS way it renders as a yellow-green line, which is easy to miss.
 
 
 @dataclass(frozen=True)
@@ -31,6 +36,9 @@ class Palette:
     neutral_emphasis: str
     border_default: str
     border_muted: str
+    counter_bg: str
+    control_bg: str
+    control_border: str
 
 
 LIGHT = Palette(
@@ -53,7 +61,10 @@ LIGHT = Palette(
     danger_muted="#FFEBE9",
     neutral_emphasis="#59636E",
     border_default="#D1D9E0",
-    border_muted="#D1D9E0B3",
+    border_muted="#B3D1D9E0",
+    counter_bg="#1F818B98",
+    control_bg="#F6F8FA",
+    control_border="#D1D9E0",
 )
 
 DARK = Palette(
@@ -69,14 +80,17 @@ DARK = Palette(
     fg_attention="#D29922",
     fg_danger="#F85149",
     accent_emphasis="#1F6FEB",
-    accent_muted="#388BFD1A",
+    accent_muted="#1A388BFD",
     success_emphasis="#238636",
-    success_muted="#2EA04326",
-    attention_muted="#BB800926",
-    danger_muted="#F851491A",
+    success_muted="#262EA043",
+    attention_muted="#26BB8009",
+    danger_muted="#1AF85149",
     neutral_emphasis="#656C76",
     border_default="#3D444D",
-    border_muted="#3D444DB3",
+    border_muted="#B33D444D",
+    counter_bg="#33656C76",
+    control_bg="#151B23",
+    control_border="#3D444D",
 )
 
 FONT_STACK = (
@@ -87,6 +101,45 @@ MONO_STACK = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospac
 
 RADIUS = 6
 BORDER_WIDTH = 1
+
+
+@dataclass(frozen=True)
+class Type:
+    """One rung of github.com's type scale."""
+
+    size: int
+    weight: int
+    line_height: int
+
+
+# Measured on github.com at a 1280px viewport.
+BODY = Type(14, 400, 21)
+DESCRIPTION = Type(14, 400, 21)
+NAME = Type(20, 600, 30)
+TITLE = Type(20, 600, 30)
+META = Type(12, 400, 18)
+SECTION = Type(16, 600, 24)
+DISPLAY_NAME = Type(24, 600, 30)
+NICKNAME = Type(20, 300, 24)
+BIO = Type(16, 400, 24)
+BUTTON = Type(14, 500, 20)
+COUNTER = Type(12, 500, 18)
+
+# Spacing ramp and control geometry.
+SPACE_XS = 4
+SPACE_SM = 8
+SPACE_MD = 12
+SPACE_LG = 16
+SPACE_XL = 24
+SPACE_2XL = 32
+
+CONTROL_HEIGHT = 32
+COUNTER_RADIUS = 24
+PAGE_PADDING = 32
+SIDEBAR_WIDTH = 296
+SIDEBAR_GAP = 24
+ROW_PADDING_Y = 24
+AVATAR_LARGE = 296
 
 
 def palette_for(is_dark: bool) -> Palette:

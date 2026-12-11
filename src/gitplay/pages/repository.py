@@ -5,71 +5,110 @@ from collections.abc import Callable
 import flet as ft
 
 from gitplay.api.entities import RepoSummary, UserProfile
-from gitplay.ui.components import card, heading, icon_text, link, muted, pill
+from gitplay.ui.components import (
+    button,
+    card,
+    language_dot,
+    muted,
+    pill,
+)
 from gitplay.ui.layout import shell
-from gitplay.ui.theme import BORDER_WIDTH, MONO_STACK, RADIUS, Palette
+from gitplay.ui.theme import (
+    BODY,
+    BORDER_WIDTH,
+    META,
+    MONO_STACK,
+    NAME,
+    SECTION,
+    SPACE_LG,
+    SPACE_MD,
+    SPACE_SM,
+    SPACE_XL,
+    Palette,
+)
 
 OpenUrl = Callable[[str], None]
 
 
 def _meta(repo: RepoSummary, palette: Palette) -> ft.Row:
+    """The 12px meta line under a repo title, as on github.com."""
     items: list[ft.Control] = []
     if repo.language:
-        items.append(icon_text(ft.Icons.CIRCLE, repo.language, palette, size=13))
-    items.append(icon_text(ft.Icons.STAR_BORDER, f"{repo.stargazers_count} 星标", palette, size=13))
-    items.append(icon_text(ft.Icons.CALL_SPLIT, f"{repo.forks_count} 复刻", palette, size=13))
+        items.append(
+            ft.Row(
+                [language_dot(repo.language), muted(repo.language, palette, scale=META)],
+                spacing=4,
+                tight=True,
+            )
+        )
     items.append(
-        icon_text(ft.Icons.ERROR_OUTLINE, f"{repo.open_issues_count} 议题", palette, size=13)
+        ft.Row(
+            [
+                ft.Icon(ft.Icons.STAR_BORDER, size=14, color=palette.fg_muted),
+                muted(str(repo.stargazers_count), palette, scale=META),
+            ],
+            spacing=4,
+            tight=True,
+        )
     )
-    return ft.Row(items, spacing=16, tight=True)
+    items.append(
+        ft.Row(
+            [
+                ft.Icon(ft.Icons.CALL_SPLIT, size=14, color=palette.fg_muted),
+                muted(str(repo.forks_count), palette, scale=META),
+            ],
+            spacing=4,
+            tight=True,
+        )
+    )
+    items.append(
+        ft.Row(
+            [
+                ft.Icon(ft.Icons.ERROR_OUTLINE, size=14, color=palette.fg_muted),
+                muted(str(repo.open_issues_count), palette, scale=META),
+            ],
+            spacing=4,
+            tight=True,
+        )
+    )
+    return ft.Row(items, spacing=SPACE_LG, tight=True)
 
 
 def _clone_box(repo: RepoSummary, palette: Palette) -> ft.Container:
-    return ft.Container(
-        content=ft.Column(
-            [
-                muted("克隆", palette, size=12),
-                ft.Container(
-                    content=ft.Text(
-                        repo.clone_url,
-                        size=12,
-                        color=palette.fg_default,
-                        font_family=MONO_STACK,
-                        selectable=True,
-                    ),
-                    bgcolor=palette.canvas_subtle,
-                    border=ft.Border.all(BORDER_WIDTH, palette.border_default),
-                    border_radius=RADIUS,
-                    padding=ft.Padding.symmetric(horizontal=10, vertical=8),
-                ),
-                ft.Container(height=6),
-                ft.Container(
-                    content=ft.Text(
-                        repo.ssh_url,
-                        size=12,
-                        color=palette.fg_default,
-                        font_family=MONO_STACK,
-                        selectable=True,
-                    ),
-                    bgcolor=palette.canvas_subtle,
-                    border=ft.Border.all(BORDER_WIDTH, palette.border_default),
-                    border_radius=RADIUS,
-                    padding=ft.Padding.symmetric(horizontal=10, vertical=8),
-                ),
-            ],
-            spacing=6,
-            tight=True,
-        ),
+    def field(value: str) -> ft.Container:
+        return ft.Container(
+            content=ft.Text(
+                value,
+                size=META.size,
+                color=palette.fg_default,
+                font_family=MONO_STACK,
+                selectable=True,
+            ),
+            bgcolor=palette.canvas_subtle,
+            border=ft.Border.all(BORDER_WIDTH, palette.border_default),
+            border_radius=6,
+            padding=ft.Padding.symmetric(horizontal=10, vertical=8),
+        )
+
+    return ft.Column(
+        [
+            muted("克隆", palette, scale=META),
+            field(repo.clone_url),
+            ft.Container(height=SPACE_SM),
+            field(repo.ssh_url),
+        ],
+        spacing=SPACE_SM,
+        tight=True,
     )
 
 
 def _info_row(label: str, value: str, palette: Palette) -> ft.Row:
     return ft.Row(
         [
-            ft.Text(label, size=13, color=palette.fg_muted, width=140),
-            ft.Text(value, size=13, color=palette.fg_default, expand=True),
+            ft.Text(label, size=BODY.size, color=palette.fg_muted, width=140),
+            ft.Text(value, size=BODY.size, color=palette.fg_default, expand=True),
         ],
-        spacing=8,
+        spacing=SPACE_SM,
         tight=True,
     )
 
@@ -88,51 +127,61 @@ def build(
     if repo.archived:
         badges.append(pill("已归档", palette))
 
-    header = ft.Column(
+    title = ft.Row(
         [
-            ft.Row(
-                [
-                    ft.Icon(ft.Icons.BOOK_OUTLINED, size=20, color=palette.fg_muted),
-                    link(
-                        repo.owner, f"https://github.com/{repo.owner}", palette, open_url, size=20
-                    ),
-                    ft.Text("/", size=20, color=palette.fg_muted),
-                    ft.Text(
-                        repo.name, size=20, weight=ft.FontWeight.W_600, color=palette.fg_default
-                    ),
-                    *badges,
-                ],
-                spacing=6,
-                tight=True,
+            ft.Text(
+                repo.owner,
+                size=NAME.size,
+                weight=ft.FontWeight.W_400,
+                color=palette.fg_link,
+                on_tap=lambda e: open_url(f"https://github.com/{repo.owner}"),
             ),
-            muted(repo.description, palette, size=14) if repo.description else ft.Container(),
-            _meta(repo, palette),
+            ft.Text("/", size=NAME.size, color=palette.fg_muted),
+            ft.Text(
+                repo.name,
+                size=NAME.size,
+                weight=ft.FontWeight.W_600,
+                color=palette.fg_default,
+            ),
+            *badges,
         ],
-        spacing=10,
+        spacing=SPACE_SM,
+        tight=True,
+        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+    )
+
+    description_row: list[ft.Control] = []
+    if repo.description:
+        description_row.append(ft.Text(repo.description, size=16, color=palette.fg_muted))
+
+    header = ft.Column(
+        [title, *description_row, _meta(repo, palette)],
+        spacing=SPACE_MD,
         tight=True,
     )
 
     actions = ft.Row(
         [
-            ft.OutlinedButton(
+            button(
                 "在 GitHub 打开",
+                palette,
+                lambda: open_url(repo.html_url),
                 icon=ft.Icons.OPEN_IN_NEW,
-                on_click=lambda e: open_url(repo.html_url),
-                style=ft.ButtonStyle(
-                    color=palette.fg_default,
-                    shape=ft.RoundedRectangleBorder(radius=RADIUS),
-                    side=ft.BorderSide(BORDER_WIDTH, palette.border_default),
-                ),
             ),
         ],
         tight=True,
     )
 
-    details = card(
+    about = card(
         ft.Column(
             [
-                heading("关于", palette, size=14),
-                ft.Container(height=4),
+                ft.Text(
+                    "关于",
+                    size=SECTION.size,
+                    weight=ft.FontWeight.W_600,
+                    color=palette.fg_default,
+                ),
+                ft.Container(height=SPACE_SM),
                 _info_row("默认分支", repo.default_branch, palette),
                 _info_row("创建于", repo.created_at.strftime("%Y-%m-%d"), palette),
                 _info_row("最近更新", repo.updated_at.strftime("%Y-%m-%d"), palette),
@@ -143,7 +192,7 @@ def build(
                 ),
                 _info_row("可见性", "私有" if repo.private else "公开", palette),
             ],
-            spacing=8,
+            spacing=SPACE_SM,
             tight=True,
         ),
         palette,
@@ -161,10 +210,10 @@ def build(
             ),
             header,
             actions,
-            card(_clone_box(repo, palette).content, palette),
-            details,
+            card(_clone_box(repo, palette), palette),
+            about,
         ],
-        spacing=16,
+        spacing=SPACE_XL,
         expand=True,
         scroll=ft.ScrollMode.AUTO,
     )

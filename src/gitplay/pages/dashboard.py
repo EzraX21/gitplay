@@ -5,9 +5,27 @@ from collections.abc import Callable
 import flet as ft
 
 from gitplay.api.entities import RepoSummary, UserProfile
-from gitplay.ui.components import action_link, card, counter, heading, muted, repo_row
+from gitplay.ui.components import (
+    action_link,
+    card,
+    counter,
+    heading,
+    language_dot,
+    muted,
+    profile_sidebar,
+    repo_row,
+)
 from gitplay.ui.layout import shell
-from gitplay.ui.theme import Palette
+from gitplay.ui.theme import (
+    META,
+    SECTION,
+    SIDEBAR_GAP,
+    SIDEBAR_WIDTH,
+    SPACE_LG,
+    SPACE_SM,
+    SPACE_XL,
+    Palette,
+)
 
 OpenUrl = Callable[[str], None]
 OpenRepo = Callable[[str], None]
@@ -18,58 +36,24 @@ def _stat(label: str, value: str, palette: Palette) -> ft.Container:
     return ft.Container(
         content=ft.Column(
             [
-                ft.Text(value, size=22, weight=ft.FontWeight.W_600, color=palette.fg_default),
-                ft.Text(label, size=12, color=palette.fg_muted),
+                ft.Text(
+                    value,
+                    size=24,
+                    weight=ft.FontWeight.W_600,
+                    color=palette.fg_default,
+                ),
+                muted(label, palette, scale=META),
             ],
-            spacing=2,
+            spacing=SPACE_SM,
             tight=True,
         ),
         expand=True,
-        padding=ft.Padding.symmetric(horizontal=12, vertical=10),
-    )
-
-
-def _sidebar(profile: UserProfile, palette: Palette, open_url: OpenUrl) -> ft.Column:
-    private = profile.total_private_repos or 0
-    counts = f"{profile.followers} 关注者 · {profile.public_repos} 公开 · {private} 私有"
-    return ft.Column(
-        [
-            ft.Container(
-                content=ft.CircleAvatar(
-                    foreground_image_src=profile.avatar_url,
-                    radius=48,
-                    content=ft.Text(profile.login[:1].upper(), size=32),
-                ),
-                alignment=ft.Alignment.CENTER,
-            ),
-            ft.Column(
-                [
-                    ft.Text(
-                        profile.name or profile.login,
-                        size=20,
-                        weight=ft.FontWeight.W_600,
-                        color=palette.fg_default,
-                    ),
-                    ft.Text(profile.login, size=16, color=palette.fg_muted),
-                ],
-                spacing=2,
-                tight=True,
-            ),
-            muted(counts, palette, size=13),
-            ft.Row(
-                [
-                    action_link("查看主页", palette, lambda: open_url(profile.html_url), size=13),
-                ],
-                tight=True,
-            ),
-        ],
-        spacing=12,
-        tight=True,
+        padding=ft.Padding.symmetric(horizontal=SPACE_LG, vertical=SPACE_LG),
     )
 
 
 def _status_block(content: ft.Control) -> ft.Container:
-    return ft.Container(content=content, padding=16)
+    return ft.Container(content=content, padding=SPACE_XL)
 
 
 def _loading_block(palette: Palette) -> ft.Container:
@@ -77,9 +61,9 @@ def _loading_block(palette: Palette) -> ft.Container:
         ft.Row(
             [
                 ft.ProgressRing(width=16, height=16, stroke_width=2, color=palette.fg_muted),
-                muted("正在加载仓库…", palette, size=13),
+                muted("正在加载仓库…", palette),
             ],
-            spacing=8,
+            spacing=SPACE_SM,
             tight=True,
         )
     )
@@ -87,9 +71,9 @@ def _loading_block(palette: Palette) -> ft.Container:
 
 def _error_block(message: str, palette: Palette, on_retry: Action | None) -> ft.Container:
     controls: list[ft.Control] = [
-        ft.Icon(ft.Icons.ERROR_OUTLINE, size=28, color=palette.fg_danger),
-        heading("无法加载仓库", palette, size=14),
-        muted(message, palette, size=12),
+        ft.Icon(ft.Icons.ERROR_OUTLINE, size=24, color=palette.fg_danger),
+        heading("无法加载仓库", palette),
+        muted(message, palette, scale=META),
     ]
     if on_retry is not None:
         controls.append(ft.TextButton("重试", on_click=lambda e: on_retry()))
@@ -97,7 +81,7 @@ def _error_block(message: str, palette: Palette, on_retry: Action | None) -> ft.
         ft.Column(
             controls,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=6,
+            spacing=SPACE_SM,
             tight=True,
         )
     )
@@ -105,28 +89,17 @@ def _error_block(message: str, palette: Palette, on_retry: Action | None) -> ft.
 
 def _empty_block(palette: Palette, on_new: Action | None) -> ft.Container:
     controls: list[ft.Control] = [
-        ft.Icon(ft.Icons.BOOK_OUTLINED, size=28, color=palette.fg_muted),
-        heading("还没有仓库", palette, size=14),
-        muted("新建一个仓库后就会出现在这里。", palette, size=13),
+        ft.Icon(ft.Icons.BOOK_OUTLINED, size=24, color=palette.fg_muted),
+        heading("还没有仓库", palette),
+        muted("新建一个仓库后就会出现在这里。", palette, scale=META),
     ]
     if on_new is not None:
-        controls.append(
-            ft.FilledButton(
-                "新建仓库",
-                icon=ft.Icons.ADD,
-                on_click=lambda e: on_new(),
-                style=ft.ButtonStyle(
-                    bgcolor=palette.success_emphasis,
-                    color=palette.fg_on_emphasis,
-                    shape=ft.RoundedRectangleBorder(radius=6),
-                ),
-            )
-        )
+        controls.append(ft.TextButton("新建仓库", on_click=lambda e: on_new()))
     return _status_block(
         ft.Column(
             controls,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=8,
+            spacing=SPACE_SM,
             tight=True,
         )
     )
@@ -158,11 +131,8 @@ def build(
         ft.Row(
             [
                 _stat("仓库", stat_value(len(repos)), palette),
-                ft.VerticalDivider(width=1, thickness=1, color=palette.border_default),
                 _stat("私有", stat_value(private_count), palette),
-                ft.VerticalDivider(width=1, thickness=1, color=palette.border_default),
                 _stat("星标", stat_value(total_stars), palette),
-                ft.VerticalDivider(width=1, thickness=1, color=palette.border_default),
                 _stat("复刻", stat_value(total_forks), palette),
             ],
             spacing=0,
@@ -188,25 +158,27 @@ def build(
                 ft.Container(
                     content=ft.Row(
                         [
-                            heading("最近活动", palette, size=14),
+                            heading("最近活动", palette),
                             ft.Container(expand=True),
                             action_link(
                                 "查看全部",
                                 palette,
                                 lambda: on_navigate("/repositories"),
-                                size=12,
+                                scale=META,
                             ),
                         ],
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     ),
-                    padding=ft.Padding.only(bottom=8),
+                    padding=ft.Padding.only(bottom=SPACE_SM),
                 ),
                 *activity,
             ],
             spacing=0,
             tight=True,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         ),
         palette,
-        padding=0,
+        padding=ft.Padding.symmetric(horizontal=SPACE_LG, vertical=0),
     )
 
     languages: dict[str, int] = {}
@@ -218,31 +190,33 @@ def build(
     language_rows: list[ft.Control] = [
         ft.Row(
             [
+                language_dot(name),
+                muted(name, palette, scale=META),
+                ft.Container(expand=True),
                 counter(str(count), palette),
-                ft.Text(name, size=13, color=palette.fg_default),
             ],
-            spacing=8,
-            tight=True,
+            spacing=SPACE_SM,
+            tight=False,
         )
         for name, count in top_languages
     ]
     if loading:
-        language_rows = [muted("加载中…", palette, size=13)]
+        language_rows = [muted("加载中…", palette, scale=META)]
     elif not language_rows and error and not repos:
-        language_rows = [muted("不可用", palette, size=13)]
+        language_rows = [muted("不可用", palette, scale=META)]
     elif not language_rows:
-        language_rows = [muted("未检测到语言", palette, size=13)]
+        language_rows = [muted("未检测到语言", palette, scale=META)]
 
     language_card = card(
         ft.Column(
             [
                 ft.Container(
-                    content=heading("语言", palette, size=14),
-                    padding=ft.Padding.only(bottom=8),
+                    content=heading("语言", palette),
+                    padding=ft.Padding.only(bottom=SPACE_SM),
                 ),
                 *language_rows,
             ],
-            spacing=8,
+            spacing=SPACE_SM,
             tight=True,
         ),
         palette,
@@ -250,26 +224,26 @@ def build(
 
     body = ft.Row(
         [
-            ft.Container(
-                content=_sidebar(profile, palette, open_url),
-                width=260,
-                padding=ft.Padding.only(right=24),
-            ),
+            ft.Container(content=profile_sidebar(profile, palette, open_url), width=SIDEBAR_WIDTH),
+            ft.Container(width=SIDEBAR_GAP),
             ft.Column(
                 [
                     ft.Row(
                         [
-                            ft.Icon(ft.Icons.DASHBOARD, size=20, color=palette.fg_default),
-                            heading("概览", palette, size=20),
+                            ft.Text(
+                                "概览",
+                                size=SECTION.size,
+                                weight=ft.FontWeight.W_600,
+                                color=palette.fg_default,
+                            ),
                         ],
-                        spacing=8,
                         tight=True,
                     ),
                     stats,
                     recent_card,
                     language_card,
                 ],
-                spacing=16,
+                spacing=SPACE_XL,
                 expand=True,
                 scroll=ft.ScrollMode.AUTO,
             ),
