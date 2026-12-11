@@ -7,13 +7,13 @@ from gitplay.api import GitPlayError, login, logout
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="gitplay")
+    parser = argparse.ArgumentParser(prog="gitplay", description="浏览和管理你的 GitHub 仓库")
     sub = parser.add_subparsers(dest="command")
 
-    sub.add_parser("whoami", help="Show the authenticated GitHub account")
-    sub.add_parser("logout", help="Delete the stored token")
+    sub.add_parser("whoami", help="显示当前登录的 GitHub 账号")
+    sub.add_parser("logout", help="删除本地保存的令牌")
 
-    list_parser = sub.add_parser("repos", help="List repositories")
+    list_parser = sub.add_parser("repos", help="列出仓库")
     list_parser.add_argument("--visibility", choices=["all", "public", "private"])
     list_parser.add_argument(
         "--affiliation", choices=["owner", "collaborator", "organization_member"]
@@ -23,16 +23,14 @@ def build_parser() -> argparse.ArgumentParser:
     list_parser.add_argument("--direction", choices=["asc", "desc"])
     list_parser.add_argument("--limit", type=int, default=20)
 
-    show_parser = sub.add_parser("repo", help="Show one repository")
+    show_parser = sub.add_parser("repo", help="显示单个仓库")
     show_parser.add_argument("full_name", help="owner/name")
 
-    create_parser = sub.add_parser("create", help="Create a repository")
+    create_parser = sub.add_parser("create", help="创建仓库")
     create_parser.add_argument("name")
     create_parser.add_argument("--description")
     create_parser.add_argument("--private", action="store_true")
-    create_parser.add_argument(
-        "--no-init", action="store_true", help="Do not create an initial commit"
-    )
+    create_parser.add_argument("--no-init", action="store_true", help="不创建初始提交")
     return parser
 
 

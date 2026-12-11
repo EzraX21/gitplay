@@ -31,7 +31,7 @@ def _stat(label: str, value: str, palette: Palette) -> ft.Container:
 
 def _sidebar(profile: UserProfile, palette: Palette, open_url: OpenUrl) -> ft.Column:
     private = profile.total_private_repos or 0
-    counts = f"{profile.followers} followers · {profile.public_repos} public · {private} private"
+    counts = f"{profile.followers} 关注者 · {profile.public_repos} 公开 · {private} 私有"
     return ft.Column(
         [
             ft.Container(
@@ -58,9 +58,7 @@ def _sidebar(profile: UserProfile, palette: Palette, open_url: OpenUrl) -> ft.Co
             muted(counts, palette, size=13),
             ft.Row(
                 [
-                    action_link(
-                        "View profile", palette, lambda: open_url(profile.html_url), size=13
-                    ),
+                    action_link("查看主页", palette, lambda: open_url(profile.html_url), size=13),
                 ],
                 tight=True,
             ),
@@ -79,7 +77,7 @@ def _loading_block(palette: Palette) -> ft.Container:
         ft.Row(
             [
                 ft.ProgressRing(width=16, height=16, stroke_width=2, color=palette.fg_muted),
-                muted("Loading repositories…", palette, size=13),
+                muted("正在加载仓库…", palette, size=13),
             ],
             spacing=8,
             tight=True,
@@ -90,11 +88,11 @@ def _loading_block(palette: Palette) -> ft.Container:
 def _error_block(message: str, palette: Palette, on_retry: Action | None) -> ft.Container:
     controls: list[ft.Control] = [
         ft.Icon(ft.Icons.ERROR_OUTLINE, size=28, color=palette.fg_danger),
-        heading("Could not load your repositories", palette, size=14),
+        heading("无法加载仓库", palette, size=14),
         muted(message, palette, size=12),
     ]
     if on_retry is not None:
-        controls.append(ft.TextButton("Try again", on_click=lambda e: on_retry()))
+        controls.append(ft.TextButton("重试", on_click=lambda e: on_retry()))
     return _status_block(
         ft.Column(
             controls,
@@ -108,13 +106,13 @@ def _error_block(message: str, palette: Palette, on_retry: Action | None) -> ft.
 def _empty_block(palette: Palette, on_new: Action | None) -> ft.Container:
     controls: list[ft.Control] = [
         ft.Icon(ft.Icons.BOOK_OUTLINED, size=28, color=palette.fg_muted),
-        heading("No repositories yet", palette, size=14),
-        muted("Create a repository to see it here.", palette, size=13),
+        heading("还没有仓库", palette, size=14),
+        muted("新建一个仓库后就会出现在这里。", palette, size=13),
     ]
     if on_new is not None:
         controls.append(
             ft.FilledButton(
-                "New repository",
+                "新建仓库",
                 icon=ft.Icons.ADD,
                 on_click=lambda e: on_new(),
                 style=ft.ButtonStyle(
@@ -159,13 +157,13 @@ def build(
     stats = card(
         ft.Row(
             [
-                _stat("Repositories", stat_value(len(repos)), palette),
+                _stat("仓库", stat_value(len(repos)), palette),
                 ft.VerticalDivider(width=1, thickness=1, color=palette.border_default),
-                _stat("Private", stat_value(private_count), palette),
+                _stat("私有", stat_value(private_count), palette),
                 ft.VerticalDivider(width=1, thickness=1, color=palette.border_default),
-                _stat("Stars", stat_value(total_stars), palette),
+                _stat("星标", stat_value(total_stars), palette),
                 ft.VerticalDivider(width=1, thickness=1, color=palette.border_default),
-                _stat("Forks", stat_value(total_forks), palette),
+                _stat("复刻", stat_value(total_forks), palette),
             ],
             spacing=0,
         ),
@@ -190,10 +188,10 @@ def build(
                 ft.Container(
                     content=ft.Row(
                         [
-                            heading("Recent activity", palette, size=14),
+                            heading("最近活动", palette, size=14),
                             ft.Container(expand=True),
                             action_link(
-                                "View all",
+                                "查看全部",
                                 palette,
                                 lambda: on_navigate("/repositories"),
                                 size=12,
@@ -229,17 +227,17 @@ def build(
         for name, count in top_languages
     ]
     if loading:
-        language_rows = [muted("Loading…", palette, size=13)]
+        language_rows = [muted("加载中…", palette, size=13)]
     elif not language_rows and error and not repos:
-        language_rows = [muted("Unavailable", palette, size=13)]
+        language_rows = [muted("不可用", palette, size=13)]
     elif not language_rows:
-        language_rows = [muted("No languages detected", palette, size=13)]
+        language_rows = [muted("未检测到语言", palette, size=13)]
 
     language_card = card(
         ft.Column(
             [
                 ft.Container(
-                    content=heading("Languages", palette, size=14),
+                    content=heading("语言", palette, size=14),
                     padding=ft.Padding.only(bottom=8),
                 ),
                 *language_rows,
@@ -262,7 +260,7 @@ def build(
                     ft.Row(
                         [
                             ft.Icon(ft.Icons.DASHBOARD, size=20, color=palette.fg_default),
-                            heading("Dashboard", palette, size=20),
+                            heading("概览", palette, size=20),
                         ],
                         spacing=8,
                         tight=True,

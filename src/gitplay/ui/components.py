@@ -143,9 +143,9 @@ def repo_row(
     else:
         title.append(link(repo.name, repo.html_url, palette, open_url, size=16))
     if repo.private:
-        title.append(pill("Private", palette))
+        title.append(pill("私有", palette))
     if repo.archived:
-        title.append(pill("Archived", palette))
+        title.append(pill("已归档", palette))
 
     body: list[ft.Control] = [ft.Row(title, spacing=8, tight=True)]
     if repo.description:
