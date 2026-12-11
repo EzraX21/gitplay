@@ -170,15 +170,15 @@ class AppState:
         self.page.run_task(self._new_repository)
 
     async def _new_repository(self) -> None:
-        name_field = ft.TextField(label="Repository name", autofocus=True)
-        description_field = ft.TextField(label="Description", multiline=2)
-        private_switch = ft.Switch(label="Private", value=False)
+        name_field = ft.TextField(label="仓库名称", autofocus=True)
+        description_field = ft.TextField(label="描述", multiline=2)
+        private_switch = ft.Switch(label="私有", value=False)
         error = ft.Text("", color=self.palette.fg_danger, size=12)
 
         def create(e: ft.ControlEvent) -> None:
             name = name_field.value.strip()
             if not name:
-                error.value = "Enter a repository name."
+                error.value = "请输入仓库名称。"
                 error.update()
                 return
             self.page.pop_dialog()
@@ -192,15 +192,15 @@ class AppState:
         self.page.show_dialog(
             ft.AlertDialog(
                 modal=True,
-                title=ft.Text("Create a new repository"),
+                title=ft.Text("新建仓库"),
                 content=ft.Column(
                     [name_field, description_field, private_switch, error],
                     tight=True,
                     spacing=12,
                 ),
                 actions=[
-                    ft.TextButton("Cancel", on_click=lambda e: self.page.pop_dialog()),
-                    ft.FilledButton("Create", on_click=create),
+                    ft.TextButton("取消", on_click=lambda e: self.page.pop_dialog()),
+                    ft.FilledButton("创建", on_click=create),
                 ],
             )
         )
@@ -213,13 +213,13 @@ class AppState:
                 name, description=description or None, private=private
             )
         except GitPlayError as exc:
-            self.page.run_task(self._report, f"Could not create repository: {exc}")
+            self.page.run_task(self._report, f"创建仓库失败：{exc}")
             return
         self.page.run_task(self._after_create, created)
 
     async def _after_create(self, repo: RepoSummary) -> None:
         self.repos = [repo, *self.repos]
-        self.page.show_dialog(ft.SnackBar(ft.Text(f"Created {repo.full_name}")))
+        self.page.show_dialog(ft.SnackBar(ft.Text(f"已创建 {repo.full_name}")))
         self.selected_repo = None
         self.route = ROUTE_REPOSITORIES
         self.render_current()
@@ -233,7 +233,7 @@ class AppState:
         try:
             clear_token()
         except GitPlayError as exc:
-            self.page.show_dialog(ft.SnackBar(ft.Text(f"Could not sign out: {exc}")))
+            self.page.show_dialog(ft.SnackBar(ft.Text(f"退出登录失败：{exc}")))
             return
         self.client = None
         self.profile = None

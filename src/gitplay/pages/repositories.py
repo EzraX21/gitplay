@@ -13,11 +13,11 @@ OpenUrl = Callable[[str], None]
 OpenRepo = Callable[[str], None]
 
 FILTERS = [
-    ("All", None),
-    ("Public", "public"),
-    ("Private", "private"),
-    ("Sources", "sources"),
-    ("Forks", "forks"),
+    ("全部", None),
+    ("公开", "public"),
+    ("私有", "private"),
+    ("源仓库", "sources"),
+    ("复刻", "forks"),
 ]
 
 FILTER_LABELS = {value: label for label, value in FILTERS}
@@ -91,7 +91,7 @@ def _filter_tabs(
 def _search_field(query: str, palette: Palette, on_change) -> ft.TextField:
     return ft.TextField(
         value=query,
-        hint_text="Find a repository…",
+        hint_text="搜索仓库…",
         width=320,
         height=34,
         text_size=14,
@@ -105,7 +105,7 @@ def _search_field(query: str, palette: Palette, on_change) -> ft.TextField:
 
 def _new_button(palette: Palette, on_new: Callable[[], None]) -> ft.FilledButton:
     return ft.FilledButton(
-        "New",
+        "新建",
         icon=ft.Icons.ADD,
         on_click=lambda e: on_new(),
         style=ft.ButtonStyle(
@@ -122,8 +122,8 @@ def _empty(palette: Palette) -> ft.Container:
         ft.Column(
             [
                 ft.Icon(ft.Icons.BOOK_OUTLINED, size=32, color=palette.fg_muted),
-                heading("No repositories found", palette, size=16),
-                muted("Try a different filter or search term.", palette, size=13),
+                heading("没有找到仓库", palette, size=16),
+                muted("换个筛选条件或关键词试试。", palette, size=13),
             ],
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             spacing=8,
@@ -233,7 +233,7 @@ class RepositoriesView:
         header = ft.Row(
             [
                 ft.Icon(ft.Icons.BOOK_OUTLINED, size=20, color=self.palette.fg_default),
-                heading("Repositories", self.palette, size=20),
+                heading("仓库", self.palette, size=20),
                 self.count,
             ],
             spacing=8,

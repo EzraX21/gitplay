@@ -1,28 +1,28 @@
 # gitplay
 
-A Flet desktop app for browsing GitHub, authenticated with GitHub's device flow.
+用 Flet 写的 GitHub 桌面客户端，通过 GitHub 的 Device Flow 登录，图形界面和命令行两种用法。
 
-## Requirements
+## 环境要求
 
 - Python 3.13+
-- A GitHub App with **Device Flow** enabled
+- 一个启用了 **Device Flow** 的 GitHub App
 
-## Setup
+## 安装
 
 ```bash
 uv sync
 export GITPLAY_GITHUB_CLIENT_ID=Iv23li...
 ```
 
-The client id can also be set in `src/gitplay/api/settings.py`.
+client id 也可以直接写在 `src/gitplay/api/settings.py` 里。
 
-## Run
+## 运行
 
 ```bash
 python -m gitplay.main
 ```
 
-## CLI
+## 命令行
 
 ```bash
 gitplay whoami
@@ -32,51 +32,50 @@ gitplay create my-repo --private
 gitplay logout
 ```
 
-## Layout
+## 目录结构
 
-`src/gitplay/main.py` is the only module at the top of the package; it builds
-the page and hands off to the app shell. Everything else lives in a subpackage.
+`src/gitplay/main.py` 是包内唯一留在顶层的模块，只负责建页面并交给 app 层；
+其余代码都在各自的子包里。
 
 ```
 src/gitplay/
-├── main.py          # entry point: python -m gitplay.main
-├── api/             # GitHub client, auth, models
-│   ├── auth.py        device flow, token refresh, cancellation
-│   ├── cli.py         argparse CLI (the `gitplay` command)
-│   ├── client.py      GitPlay client: profile, repos, create
-│   ├── entities.py    RepoFilter, UserProfile, RepoSummary
-│   ├── errors.py      GitPlayError hierarchy
-│   ├── models.py      StoredToken, DeviceCode
-│   ├── settings.py    endpoints, client id
-│   └── storage.py     keyring persistence
-├── app/             # routing and page state
-│   └── state.py       AppState, signed-in/signed-out switch
-├── pages/           # screens
-│   ├── login.py       sign-in button and device-code dialog
-│   ├── dashboard.py   profile, stats, recent activity, languages
-│   ├── repositories.py  filterable repository list
-│   └── repository.py    one repository in detail
-└── ui/              # shared presentation
-    ├── components.py  cards, pills, rows, language colours
-    ├── layout.py      top bar and page shell
-    └── theme.py       GitHub Primer palette, light and dark
+├── main.py          # 入口：python -m gitplay.main
+├── api/             # GitHub 客户端、鉴权、数据模型
+│   ├── auth.py        Device Flow、刷新令牌、取消
+│   ├── cli.py         argparse 命令行（`gitplay` 命令）
+│   ├── client.py      GitPlay 客户端：资料、仓库、创建
+│   ├── entities.py    RepoFilter、UserProfile、RepoSummary
+│   ├── errors.py      异常体系
+│   ├── models.py      StoredToken、DeviceCode
+│   ├── settings.py    端点地址、client id
+│   └── storage.py     令牌存入系统钥匙串
+├── app/             # 路由与页面状态
+│   └── state.py       AppState、登录/已登录切换
+├── pages/           # 各个界面
+│   ├── login.py       登录按钮与设备码弹窗
+│   ├── dashboard.py   账号概览：统计、最近活动、语言分布
+│   ├── repositories.py 可筛选的仓库列表
+│   └── repository.py   单个仓库详情
+└── ui/              # 共用的展示层
+    ├── components.py  卡片、标签、列表行、语言配色
+    ├── layout.py      顶栏与页面骨架
+    └── theme.py       GitHub Primer 配色，明暗两套
 ```
 
-## Tests
+## 测试
 
 ```bash
 uv run pytest
 ```
 
-Tests never touch the system keyring: `tests/conftest.py` swaps it for an
-in-memory one, so the suite runs the same on a headless CI runner as on a
-desktop.
+测试不会碰系统钥匙串：`tests/conftest.py` 用内存版替换了它，所以在无头的
+CI runner 上和在有桌面的机器上跑出来是一样的。
 
-## Lint
+## 代码检查
 
 ```bash
 uv run ruff check .
 uv run ruff format --check .
 ```
 
-`pre-commit install` wires the same checks into every commit.
+`pre-commit install` 会把同样的检查挂到每次提交前。

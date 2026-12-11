@@ -98,7 +98,7 @@ def test_dashboard_loading_state(palette) -> None:
     recent = control.content.controls[1].content.controls[1].controls[2].content
     status = recent.controls[1].content
     assert isinstance(status, ft.Row)
-    assert status.controls[1].value == "Loading repositories…"
+    assert status.controls[1].value == "正在加载仓库…"
 
 
 @pytest.mark.parametrize("palette", [LIGHT, DARK])

@@ -19,7 +19,7 @@ def build_login_button(on_click) -> ft.FilledButton:
         content=ft.Row(
             controls=[
                 ft.Image(src=GITHUB_SVG, width=24, height=24, fit=ft.BoxFit.CONTAIN),
-                ft.Text("Sign in with GitHub", color=ft.Colors.WHITE),
+                ft.Text("使用 GitHub 登录", color=ft.Colors.WHITE),
             ],
             alignment=ft.MainAxisAlignment.CENTER,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,

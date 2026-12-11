@@ -16,12 +16,10 @@ def _meta(repo: RepoSummary, palette: Palette) -> ft.Row:
     items: list[ft.Control] = []
     if repo.language:
         items.append(icon_text(ft.Icons.CIRCLE, repo.language, palette, size=13))
+    items.append(icon_text(ft.Icons.STAR_BORDER, f"{repo.stargazers_count} 星标", palette, size=13))
+    items.append(icon_text(ft.Icons.CALL_SPLIT, f"{repo.forks_count} 复刻", palette, size=13))
     items.append(
-        icon_text(ft.Icons.STAR_BORDER, f"{repo.stargazers_count} stars", palette, size=13)
-    )
-    items.append(icon_text(ft.Icons.CALL_SPLIT, f"{repo.forks_count} forks", palette, size=13))
-    items.append(
-        icon_text(ft.Icons.ERROR_OUTLINE, f"{repo.open_issues_count} issues", palette, size=13)
+        icon_text(ft.Icons.ERROR_OUTLINE, f"{repo.open_issues_count} 议题", palette, size=13)
     )
     return ft.Row(items, spacing=16, tight=True)
 
@@ -30,7 +28,7 @@ def _clone_box(repo: RepoSummary, palette: Palette) -> ft.Container:
     return ft.Container(
         content=ft.Column(
             [
-                muted("Clone", palette, size=12),
+                muted("克隆", palette, size=12),
                 ft.Container(
                     content=ft.Text(
                         repo.clone_url,
@@ -86,9 +84,9 @@ def build(
 ) -> ft.Control:
     badges: list[ft.Control] = []
     if repo.private:
-        badges.append(pill("Private", palette))
+        badges.append(pill("私有", palette))
     if repo.archived:
-        badges.append(pill("Archived", palette))
+        badges.append(pill("已归档", palette))
 
     header = ft.Column(
         [
@@ -117,7 +115,7 @@ def build(
     actions = ft.Row(
         [
             ft.OutlinedButton(
-                "Open on GitHub",
+                "在 GitHub 打开",
                 icon=ft.Icons.OPEN_IN_NEW,
                 on_click=lambda e: open_url(repo.html_url),
                 style=ft.ButtonStyle(
@@ -133,17 +131,17 @@ def build(
     details = card(
         ft.Column(
             [
-                heading("About", palette, size=14),
+                heading("关于", palette, size=14),
                 ft.Container(height=4),
-                _info_row("Default branch", repo.default_branch, palette),
-                _info_row("Created", repo.created_at.strftime("%Y-%m-%d"), palette),
-                _info_row("Last updated", repo.updated_at.strftime("%Y-%m-%d"), palette),
+                _info_row("默认分支", repo.default_branch, palette),
+                _info_row("创建于", repo.created_at.strftime("%Y-%m-%d"), palette),
+                _info_row("最近更新", repo.updated_at.strftime("%Y-%m-%d"), palette),
                 _info_row(
-                    "Last push",
+                    "最近推送",
                     repo.pushed_at.strftime("%Y-%m-%d") if repo.pushed_at else "—",
                     palette,
                 ),
-                _info_row("Visibility", "Private" if repo.private else "Public", palette),
+                _info_row("可见性", "私有" if repo.private else "公开", palette),
             ],
             spacing=8,
             tight=True,
@@ -156,7 +154,7 @@ def build(
             ft.Row(
                 [
                     ft.TextButton(
-                        "← Back to repositories", on_click=lambda e: on_navigate("/repositories")
+                        "← 返回仓库列表", on_click=lambda e: on_navigate("/repositories")
                     ),
                 ],
                 tight=True,
