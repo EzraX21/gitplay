@@ -2,20 +2,20 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 
 def parse_timestamp(value: str | None) -> datetime | None:
     if value is None:
         return None
     parsed = datetime.fromisoformat(value)
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
 def expiry_after(seconds: int | None) -> datetime | None:
     if seconds is None:
         return None
-    return datetime.now(timezone.utc) + timedelta(seconds=int(seconds))
+    return datetime.now(UTC) + timedelta(seconds=int(seconds))
 
 
 @dataclass(frozen=True)
@@ -27,13 +27,13 @@ class StoredToken:
 
     @property
     def expired(self) -> bool:
-        return self.expires_at is not None and self.expires_at <= datetime.now(timezone.utc)
+        return self.expires_at is not None and self.expires_at <= datetime.now(UTC)
 
     @property
     def refreshable(self) -> bool:
         if self.refresh_token is None:
             return False
-        return self.refresh_expires_at is None or self.refresh_expires_at > datetime.now(timezone.utc)
+        return self.refresh_expires_at is None or self.refresh_expires_at > datetime.now(UTC)
 
     def to_json(self) -> str:
         return json.dumps(
@@ -41,7 +41,9 @@ class StoredToken:
                 "access_token": self.access_token,
                 "refresh_token": self.refresh_token,
                 "expires_at": self.expires_at.isoformat() if self.expires_at else None,
-                "refresh_expires_at": self.refresh_expires_at.isoformat() if self.refresh_expires_at else None,
+                "refresh_expires_at": self.refresh_expires_at.isoformat()
+                if self.refresh_expires_at
+                else None,
             }
         )
 

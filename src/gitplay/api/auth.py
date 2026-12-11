@@ -4,7 +4,7 @@ import time
 import webbrowser
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import requests
@@ -49,7 +49,9 @@ def request_device_code() -> DeviceCode:
         settings.DEVICE_CODE_URL,
         {"client_id": settings.client_id(), "scope": settings.OFFLINE_SCOPE},
     )
-    missing = [field for field in ("device_code", "user_code", "verification_uri") if field not in payload]
+    missing = [
+        field for field in ("device_code", "user_code", "verification_uri") if field not in payload
+    ]
     if missing:
         raise AuthorizationError(f"申请设备码失败，缺少字段 {missing}: {payload}")
     return DeviceCode(
@@ -65,7 +67,7 @@ def poll_for_token(
     code: DeviceCode,
     on_code: Callable[[DeviceCode], None] | None = None,
     sleep: Callable[[float], None] = time.sleep,
-    clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     should_stop: Callable[[], bool] = lambda: False,
 ) -> StoredToken:
     if on_code is None:
@@ -98,8 +100,12 @@ def poll_for_token(
         if error == "access_denied":
             raise AuthorizationError("用户拒绝了授权")
         if error == "device_flow_disabled":
-            raise AuthorizationError("该 GitHub App 未启用 Device Flow，请在 App 设置中勾选 Enable Device Flow")
-        raise AuthorizationError(f"授权失败: {payload.get('error_description') or error or payload}")
+            raise AuthorizationError(
+                "该 GitHub App 未启用 Device Flow，请在 App 设置中勾选 Enable Device Flow"
+            )
+        raise AuthorizationError(
+            f"授权失败: {payload.get('error_description') or error or payload}"
+        )
     raise AuthorizationError("设备码已过期，请重新登录")
 
 

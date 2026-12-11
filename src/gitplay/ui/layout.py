@@ -98,7 +98,11 @@ def shell(
         content=ft.Column(
             [
                 top_bar(profile, palette, active, on_navigate, on_logout),
-                ft.Container(content=body, expand=True, padding=ft.Padding.symmetric(horizontal=24, vertical=24)),
+                ft.Container(
+                    content=body,
+                    expand=True,
+                    padding=ft.Padding.symmetric(horizontal=24, vertical=24),
+                ),
             ],
             spacing=0,
             expand=True,

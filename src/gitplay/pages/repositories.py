@@ -28,7 +28,13 @@ def _filter_tabs(active: str, palette: Palette, on_filter: Callable[[str | None]
         tabs.append(
             ft.Container(
                 content=ft.Row(
-                    [ft.Text(label, size=14, color=palette.fg_default if selected else palette.fg_muted)],
+                    [
+                        ft.Text(
+                            label,
+                            size=14,
+                            color=palette.fg_default if selected else palette.fg_muted,
+                        )
+                    ],
                     tight=True,
                 ),
                 padding=ft.Padding.symmetric(horizontal=12, vertical=8),

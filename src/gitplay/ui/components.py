@@ -123,7 +123,9 @@ def repo_row(
         meta.append(
             ft.Row(
                 [
-                    ft.Container(width=12, height=12, bgcolor=language_color(repo.language), border_radius=6),
+                    ft.Container(
+                        width=12, height=12, bgcolor=language_color(repo.language), border_radius=6
+                    ),
                     ft.Text(repo.language, size=12, color=palette.fg_muted),
                 ],
                 spacing=4,
@@ -137,9 +139,7 @@ def repo_row(
 
     title: list[ft.Control] = [ft.Icon(ft.Icons.BOOK_OUTLINED, size=16, color=palette.fg_muted)]
     if on_open is not None:
-        title.append(
-            ft.Text(repo.name, size=16, weight=ft.FontWeight.W_600, color=palette.fg_link)
-        )
+        title.append(ft.Text(repo.name, size=16, weight=ft.FontWeight.W_600, color=palette.fg_link))
     else:
         title.append(link(repo.name, repo.html_url, palette, open_url, size=16))
     if repo.private:

@@ -44,7 +44,12 @@ def _sidebar(profile: UserProfile, palette: Palette, open_url: OpenUrl) -> ft.Co
             ),
             ft.Column(
                 [
-                    ft.Text(profile.name or profile.login, size=20, weight=ft.FontWeight.W_600, color=palette.fg_default),
+                    ft.Text(
+                        profile.name or profile.login,
+                        size=20,
+                        weight=ft.FontWeight.W_600,
+                        color=palette.fg_default,
+                    ),
                     ft.Text(profile.login, size=16, color=palette.fg_muted),
                 ],
                 spacing=2,
@@ -53,7 +58,9 @@ def _sidebar(profile: UserProfile, palette: Palette, open_url: OpenUrl) -> ft.Co
             muted(counts, palette, size=13),
             ft.Row(
                 [
-                    action_link("View profile", palette, lambda: open_url(profile.html_url), size=13),
+                    action_link(
+                        "View profile", palette, lambda: open_url(profile.html_url), size=13
+                    ),
                 ],
                 tight=True,
             ),
@@ -231,7 +238,10 @@ def build(
     language_card = card(
         ft.Column(
             [
-                ft.Container(content=heading("Languages", palette, size=14), padding=ft.Padding.only(bottom=8)),
+                ft.Container(
+                    content=heading("Languages", palette, size=14),
+                    padding=ft.Padding.only(bottom=8),
+                ),
                 *language_rows,
             ],
             spacing=8,
@@ -242,7 +252,11 @@ def build(
 
     body = ft.Row(
         [
-            ft.Container(content=_sidebar(profile, palette, open_url), width=260, padding=ft.Padding.only(right=24)),
+            ft.Container(
+                content=_sidebar(profile, palette, open_url),
+                width=260,
+                padding=ft.Padding.only(right=24),
+            ),
             ft.Column(
                 [
                     ft.Row(

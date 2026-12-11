@@ -56,7 +56,10 @@ class DeviceDialog:
                     ft.Text("然后在页面中输入这个验证码："),
                     self.code,
                     ft.Row(
-                        [ft.ProgressRing(width=16, height=16, stroke_width=2), ft.Text("等待授权中…")],
+                        [
+                            ft.ProgressRing(width=16, height=16, stroke_width=2),
+                            ft.Text("等待授权中…"),
+                        ],
                         spacing=8,
                         tight=True,
                     ),

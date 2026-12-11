@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import github
 import pytest
@@ -25,8 +25,8 @@ class FakeRepo:
     stargazers_count = 3
     forks_count = 1
     open_issues_count = 0
-    created_at = datetime(2024, 1, 1, tzinfo=timezone.utc)
-    updated_at = datetime(2024, 2, 1, tzinfo=timezone.utc)
+    created_at = datetime(2024, 1, 1, tzinfo=UTC)
+    updated_at = datetime(2024, 2, 1, tzinfo=UTC)
     pushed_at = None
 
     class _Owner:
