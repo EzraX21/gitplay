@@ -5,6 +5,7 @@ from collections.abc import Callable
 import flet as ft
 
 from gitplay.api.entities import RepoSummary, UserProfile
+from gitplay.ui import octicons
 from gitplay.ui.components import (
     button,
     card,
@@ -16,6 +17,7 @@ from gitplay.ui.components import (
     text,
 )
 from gitplay.ui.layout import shell
+from gitplay.ui.octicons import octicon
 from gitplay.ui.theme import BODY, SECTION, SIDEBAR_GAP, SIDEBAR_WIDTH, SPACE_LG, SPACE_SM, Palette
 
 OpenUrl = Callable[[str], None]
@@ -86,7 +88,7 @@ def _empty(palette: Palette) -> ft.Container:
     return card(
         ft.Column(
             [
-                ft.Icon(ft.Icons.BOOK_OUTLINED, size=32, color=palette.fg_muted),
+                octicon(octicons.REPO, palette.fg_muted, size=24),
                 heading("没有找到仓库", palette),
                 text(
                     "换个筛选条件或关键词试试。",

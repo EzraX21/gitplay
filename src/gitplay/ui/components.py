@@ -4,6 +4,8 @@ from collections.abc import Callable
 
 import flet as ft
 
+from gitplay.ui import octicons
+from gitplay.ui.octicons import octicon
 from gitplay.ui.theme import (
     AVATAR_LARGE,
     BODY,
@@ -14,6 +16,7 @@ from gitplay.ui.theme import (
     COUNTER_RADIUS,
     DESCRIPTION,
     DISPLAY_NAME,
+    FONT_FAMILY,
     META,
     NAME,
     NICKNAME,
@@ -88,6 +91,7 @@ def text(
         size=scale.size,
         weight=_weight(scale.weight),
         color=color or palette.fg_default,
+        font_family=FONT_FAMILY,
         selectable=selectable,
     )
 
@@ -220,9 +224,10 @@ def counter(value: str, palette: Palette) -> ft.Container:
 
 
 def icon_text(icon: str, value: str, palette: Palette, *, scale: Type = META) -> ft.Row:
+    """A 16px Octicon followed by its 12px label, as github.com draws meta lines."""
     return ft.Row(
         [
-            ft.Icon(icon, size=scale.size + 2, color=palette.fg_muted),
+            octicon(icon, palette.fg_muted),
             text(value, palette, scale, color=palette.fg_muted),
         ],
         spacing=4,
@@ -277,7 +282,7 @@ def button(
 
     controls: list[ft.Control] = []
     if icon is not None:
-        controls.append(ft.Icon(icon, size=16, color=label_color))
+        controls.append(octicon(icon, label_color))
     controls.append(text(label, palette, BUTTON, color=label_color))
 
     return ft.Container(
@@ -308,6 +313,7 @@ def search_input(
         width=width,
         height=CONTROL_HEIGHT,
         text_size=BODY.size,
+        text_style=ft.TextStyle(font_family=FONT_FAMILY),
         content_padding=ft.Padding.symmetric(horizontal=12, vertical=5),
         border_color=palette.control_border,
         focused_border_color=palette.accent_emphasis,
@@ -366,9 +372,9 @@ def repo_row(
             )
         )
     if repo.stargazers_count:
-        meta.append(icon_text(ft.Icons.STAR_BORDER, str(repo.stargazers_count), palette))
+        meta.append(icon_text(octicons.STAR, str(repo.stargazers_count), palette))
     if repo.forks_count:
-        meta.append(icon_text(ft.Icons.CALL_SPLIT, str(repo.forks_count), palette))
+        meta.append(icon_text(octicons.FORK, str(repo.forks_count), palette))
     if repo.pushed_at:
         meta.append(muted(f"更新于 {repo.pushed_at:%Y-%m-%d}", palette, scale=META))
     body.append(

@@ -5,6 +5,8 @@ from collections.abc import Callable
 import flet as ft
 
 from gitplay.api.entities import UserProfile
+from gitplay.ui import octicons
+from gitplay.ui.octicons import octicon
 from gitplay.ui.theme import (
     BODY,
     BORDER_WIDTH,
@@ -49,7 +51,7 @@ def top_bar(
             [
                 ft.Row(
                     [
-                        ft.Icon(ft.Icons.CODE, size=22, color=palette.fg_on_emphasis),
+                        octicon(octicons.CODE, palette.fg_on_emphasis, size=20),
                         ft.Text(
                             "GitPlay",
                             size=16,

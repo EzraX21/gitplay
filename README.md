@@ -62,6 +62,18 @@ src/gitplay/
     └── theme.py       GitHub Primer 配色，明暗两套
 ```
 
+## 界面素材
+
+界面用的是 GitHub 自己的资源，不是仿制：
+
+- **配色与尺寸**：取自 [`@primer/primitives`](https://github.com/primer/primitives) 11.10.1，
+  `dist/docs/functional/themes/{light,dark}.json` 里的语义 token
+- **图标**：取自 [`@primer/octicons`](https://github.com/primer/octicons) 19.43.0 的 16px SVG（MIT）
+- **字体**：[Mona Sans](https://github.com/github/mona-sans) 可变字体，OFL-1.1，许可证见
+  `src/gitplay/assets/fonts/MonaSans-LICENSE.txt`
+
+字体和图标都在 `src/gitplay/assets/`，随包一起分发。
+
 ## 测试
 
 ```bash

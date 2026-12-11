@@ -5,6 +5,7 @@ from collections.abc import Callable
 import flet as ft
 
 from gitplay.api.entities import RepoSummary, UserProfile
+from gitplay.ui import octicons
 from gitplay.ui.components import (
     button,
     card,
@@ -13,6 +14,7 @@ from gitplay.ui.components import (
     pill,
 )
 from gitplay.ui.layout import shell
+from gitplay.ui.octicons import octicon
 from gitplay.ui.theme import (
     BODY,
     BORDER_WIDTH,
@@ -44,7 +46,7 @@ def _meta(repo: RepoSummary, palette: Palette) -> ft.Row:
     items.append(
         ft.Row(
             [
-                ft.Icon(ft.Icons.STAR_BORDER, size=14, color=palette.fg_muted),
+                octicon(octicons.STAR, palette.fg_muted),
                 muted(str(repo.stargazers_count), palette, scale=META),
             ],
             spacing=4,
@@ -54,7 +56,7 @@ def _meta(repo: RepoSummary, palette: Palette) -> ft.Row:
     items.append(
         ft.Row(
             [
-                ft.Icon(ft.Icons.CALL_SPLIT, size=14, color=palette.fg_muted),
+                octicon(octicons.FORK, palette.fg_muted),
                 muted(str(repo.forks_count), palette, scale=META),
             ],
             spacing=4,
@@ -64,7 +66,7 @@ def _meta(repo: RepoSummary, palette: Palette) -> ft.Row:
     items.append(
         ft.Row(
             [
-                ft.Icon(ft.Icons.ERROR_OUTLINE, size=14, color=palette.fg_muted),
+                octicon(octicons.ISSUE, palette.fg_muted),
                 muted(str(repo.open_issues_count), palette, scale=META),
             ],
             spacing=4,
@@ -166,7 +168,7 @@ def build(
                 "在 GitHub 打开",
                 palette,
                 lambda: open_url(repo.html_url),
-                icon=ft.Icons.OPEN_IN_NEW,
+                icon=octicons.CODE,
             ),
         ],
         tight=True,
