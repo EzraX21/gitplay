@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from gitplay.api import GitPlay, GitPlayError, login, logout
+from gitplay.api import GitPlayError, login, logout
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -15,7 +15,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     list_parser = sub.add_parser("repos", help="List repositories")
     list_parser.add_argument("--visibility", choices=["all", "public", "private"])
-    list_parser.add_argument("--affiliation", choices=["owner", "collaborator", "organization_member"])
+    list_parser.add_argument(
+        "--affiliation", choices=["owner", "collaborator", "organization_member"]
+    )
     list_parser.add_argument("--type", choices=["all", "owner", "public", "private", "member"])
     list_parser.add_argument("--sort", choices=["created", "updated", "pushed", "full_name"])
     list_parser.add_argument("--direction", choices=["asc", "desc"])
@@ -28,7 +30,9 @@ def build_parser() -> argparse.ArgumentParser:
     create_parser.add_argument("name")
     create_parser.add_argument("--description")
     create_parser.add_argument("--private", action="store_true")
-    create_parser.add_argument("--no-init", action="store_true", help="Do not create an initial commit")
+    create_parser.add_argument(
+        "--no-init", action="store_true", help="Do not create an initial commit"
+    )
     return parser
 
 

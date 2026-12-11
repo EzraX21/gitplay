@@ -16,9 +16,13 @@ def _meta(repo: RepoSummary, palette: Palette) -> ft.Row:
     items: list[ft.Control] = []
     if repo.language:
         items.append(icon_text(ft.Icons.CIRCLE, repo.language, palette, size=13))
-    items.append(icon_text(ft.Icons.STAR_BORDER, f"{repo.stargazers_count} stars", palette, size=13))
+    items.append(
+        icon_text(ft.Icons.STAR_BORDER, f"{repo.stargazers_count} stars", palette, size=13)
+    )
     items.append(icon_text(ft.Icons.CALL_SPLIT, f"{repo.forks_count} forks", palette, size=13))
-    items.append(icon_text(ft.Icons.ERROR_OUTLINE, f"{repo.open_issues_count} issues", palette, size=13))
+    items.append(
+        icon_text(ft.Icons.ERROR_OUTLINE, f"{repo.open_issues_count} issues", palette, size=13)
+    )
     return ft.Row(items, spacing=16, tight=True)
 
 
@@ -28,7 +32,13 @@ def _clone_box(repo: RepoSummary, palette: Palette) -> ft.Container:
             [
                 muted("Clone", palette, size=12),
                 ft.Container(
-                    content=ft.Text(repo.clone_url, size=12, color=palette.fg_default, font_family=MONO_STACK, selectable=True),
+                    content=ft.Text(
+                        repo.clone_url,
+                        size=12,
+                        color=palette.fg_default,
+                        font_family=MONO_STACK,
+                        selectable=True,
+                    ),
                     bgcolor=palette.canvas_subtle,
                     border=ft.Border.all(BORDER_WIDTH, palette.border_default),
                     border_radius=RADIUS,
@@ -36,7 +46,13 @@ def _clone_box(repo: RepoSummary, palette: Palette) -> ft.Container:
                 ),
                 ft.Container(height=6),
                 ft.Container(
-                    content=ft.Text(repo.ssh_url, size=12, color=palette.fg_default, font_family=MONO_STACK, selectable=True),
+                    content=ft.Text(
+                        repo.ssh_url,
+                        size=12,
+                        color=palette.fg_default,
+                        font_family=MONO_STACK,
+                        selectable=True,
+                    ),
                     bgcolor=palette.canvas_subtle,
                     border=ft.Border.all(BORDER_WIDTH, palette.border_default),
                     border_radius=RADIUS,
@@ -79,9 +95,13 @@ def build(
             ft.Row(
                 [
                     ft.Icon(ft.Icons.BOOK_OUTLINED, size=20, color=palette.fg_muted),
-                    link(repo.owner, f"https://github.com/{repo.owner}", palette, open_url, size=20),
+                    link(
+                        repo.owner, f"https://github.com/{repo.owner}", palette, open_url, size=20
+                    ),
                     ft.Text("/", size=20, color=palette.fg_muted),
-                    ft.Text(repo.name, size=20, weight=ft.FontWeight.W_600, color=palette.fg_default),
+                    ft.Text(
+                        repo.name, size=20, weight=ft.FontWeight.W_600, color=palette.fg_default
+                    ),
                     *badges,
                 ],
                 spacing=6,
@@ -118,7 +138,11 @@ def build(
                 _info_row("Default branch", repo.default_branch, palette),
                 _info_row("Created", repo.created_at.strftime("%Y-%m-%d"), palette),
                 _info_row("Last updated", repo.updated_at.strftime("%Y-%m-%d"), palette),
-                _info_row("Last push", repo.pushed_at.strftime("%Y-%m-%d") if repo.pushed_at else "—", palette),
+                _info_row(
+                    "Last push",
+                    repo.pushed_at.strftime("%Y-%m-%d") if repo.pushed_at else "—",
+                    palette,
+                ),
                 _info_row("Visibility", "Private" if repo.private else "Public", palette),
             ],
             spacing=8,
@@ -131,7 +155,9 @@ def build(
         [
             ft.Row(
                 [
-                    ft.TextButton("← Back to repositories", on_click=lambda e: on_navigate("/repositories")),
+                    ft.TextButton(
+                        "← Back to repositories", on_click=lambda e: on_navigate("/repositories")
+                    ),
                 ],
                 tight=True,
             ),

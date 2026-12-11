@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import flet as ft
 import pytest
@@ -12,7 +12,7 @@ from gitplay.api.entities import RepoSummary, UserProfile
 from gitplay.app import AppState
 from gitplay.ui.theme import DARK, LIGHT
 
-NOW = datetime(2026, 12, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 1, tzinfo=UTC)
 
 
 class FakePage:
@@ -54,7 +54,9 @@ class FakePage:
 
 
 class FakeClient:
-    def __init__(self, repos: list[RepoSummary] | None = None, error: Exception | None = None) -> None:
+    def __init__(
+        self, repos: list[RepoSummary] | None = None, error: Exception | None = None
+    ) -> None:
         self.repos = repos or []
         self.error = error
 
@@ -147,7 +149,9 @@ def test_navigate_switches_to_repositories(app: tuple[AppState, FakePage]) -> No
     assert page.controls
 
 
-def test_open_repository_renders_detail_and_unknown_falls_back(app: tuple[AppState, FakePage]) -> None:
+def test_open_repository_renders_detail_and_unknown_falls_back(
+    app: tuple[AppState, FakePage],
+) -> None:
     state, page = app
     state.repos = [make_repo("Hello-World")]
     state.open_repository("octocat/Hello-World")

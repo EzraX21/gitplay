@@ -67,3 +67,16 @@ src/gitplay/
 ```bash
 uv run pytest
 ```
+
+Tests never touch the system keyring: `tests/conftest.py` swaps it for an
+in-memory one, so the suite runs the same on a headless CI runner as on a
+desktop.
+
+## Lint
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+```
+
+`pre-commit install` wires the same checks into every commit.

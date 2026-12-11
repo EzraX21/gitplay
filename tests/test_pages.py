@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import flet as ft
 import pytest
@@ -10,7 +10,7 @@ from gitplay.pages import dashboard, repositories, repository
 from gitplay.ui.components import language_color
 from gitplay.ui.theme import DARK, LIGHT, palette_for
 
-NOW = datetime(2026, 12, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 1, tzinfo=UTC)
 
 
 def make_profile() -> UserProfile:
@@ -25,7 +25,9 @@ def make_profile() -> UserProfile:
     )
 
 
-def make_repo(name: str, language: str | None = "Python", private: bool = False, stars: int = 0) -> RepoSummary:
+def make_repo(
+    name: str, language: str | None = "Python", private: bool = False, stars: int = 0
+) -> RepoSummary:
     return RepoSummary(
         full_name=f"octocat/{name}",
         name=name,
@@ -59,7 +61,9 @@ def repos() -> list[RepoSummary]:
 
 @pytest.mark.parametrize("palette", [LIGHT, DARK])
 def test_dashboard_builds_in_both_palettes(repos: list[RepoSummary], palette) -> None:
-    control = dashboard.build(make_profile(), repos, palette, lambda url: None, lambda route: None, lambda: None)
+    control = dashboard.build(
+        make_profile(), repos, palette, lambda url: None, lambda route: None, lambda: None
+    )
     assert control is not None
 
 
@@ -82,7 +86,12 @@ def test_repository_detail_builds_in_both_palettes(repos: list[RepoSummary], pal
 @pytest.mark.parametrize("palette", [LIGHT, DARK])
 def test_dashboard_loading_state(palette) -> None:
     control = dashboard.build(
-        make_profile(), [], palette, lambda url: None, lambda route: None, lambda: None,
+        make_profile(),
+        [],
+        palette,
+        lambda url: None,
+        lambda route: None,
+        lambda: None,
         loading=True,
     )
     recent = control.content.controls[1].content.controls[1].controls[2].content
@@ -95,7 +104,12 @@ def test_dashboard_loading_state(palette) -> None:
 def test_dashboard_error_state_offers_retry(palette) -> None:
     retried: list[bool] = []
     control = dashboard.build(
-        make_profile(), [], palette, lambda url: None, lambda route: None, lambda: None,
+        make_profile(),
+        [],
+        palette,
+        lambda url: None,
+        lambda route: None,
+        lambda: None,
         error="network down",
         on_retry=lambda: retried.append(True),
     )
@@ -109,7 +123,12 @@ def test_dashboard_error_state_offers_retry(palette) -> None:
 def test_dashboard_empty_state_offers_create() -> None:
     created: list[bool] = []
     control = dashboard.build(
-        make_profile(), [], LIGHT, lambda url: None, lambda route: None, lambda: None,
+        make_profile(),
+        [],
+        LIGHT,
+        lambda url: None,
+        lambda route: None,
+        lambda: None,
         on_new=lambda: created.append(True),
     )
     recent = control.content.controls[1].content.controls[1].controls[2].content
@@ -122,8 +141,12 @@ def test_dashboard_empty_state_offers_create() -> None:
 def test_dashboard_repository_row_opens_detail() -> None:
     opened: list[str] = []
     control = dashboard.build(
-        make_profile(), [make_repo("Hello-World")], LIGHT,
-        lambda url: None, lambda route: None, lambda: None,
+        make_profile(),
+        [make_repo("Hello-World")],
+        LIGHT,
+        lambda url: None,
+        lambda route: None,
+        lambda: None,
         on_open=opened.append,
     )
     recent = control.content.controls[1].content.controls[1].controls[2].content
@@ -133,7 +156,9 @@ def test_dashboard_repository_row_opens_detail() -> None:
 
 
 def test_dashboard_handles_empty_repository_list() -> None:
-    control = dashboard.build(make_profile(), [], LIGHT, lambda url: None, lambda route: None, lambda: None)
+    control = dashboard.build(
+        make_profile(), [], LIGHT, lambda url: None, lambda route: None, lambda: None
+    )
     assert control is not None
 
 

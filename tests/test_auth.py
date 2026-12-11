@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -15,7 +15,7 @@ def make_code(interval: int = 1) -> DeviceCode:
         device_code="dev",
         user_code="ABCD-1234",
         verification_uri="https://github.com/login/device",
-        expires_at=datetime.now(timezone.utc) + timedelta(minutes=15),
+        expires_at=datetime.now(UTC) + timedelta(minutes=15),
         interval=interval,
     )
 
@@ -29,8 +29,8 @@ def test_stored_token_roundtrip() -> None:
     original = StoredToken(
         access_token="ghu_abc",
         refresh_token="ghr_def",
-        expires_at=datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc),
-        refresh_expires_at=datetime(2027, 6, 10, 12, 0, tzinfo=timezone.utc),
+        expires_at=datetime(2026, 12, 10, 12, 0, tzinfo=UTC),
+        refresh_expires_at=datetime(2027, 6, 10, 12, 0, tzinfo=UTC),
     )
     assert StoredToken.from_json(original.to_json()) == original
 
@@ -42,8 +42,8 @@ def test_stored_token_without_expiry_never_expires() -> None:
 
 
 def test_expired_token_is_refreshable_only_with_live_refresh_token() -> None:
-    past = datetime.now(timezone.utc) - timedelta(hours=1)
-    future = datetime.now(timezone.utc) + timedelta(days=1)
+    past = datetime.now(UTC) - timedelta(hours=1)
+    future = datetime.now(UTC) + timedelta(days=1)
     assert StoredToken("a", "r", past, future).refreshable
     assert not StoredToken("a", None, past, future).refreshable
     assert not StoredToken("a", "r", past, past).refreshable
@@ -55,7 +55,7 @@ def test_expiry_after_handles_missing_value() -> None:
 
 
 def test_parse_timestamp_assumes_utc_when_naive() -> None:
-    assert parse_timestamp("2026-12-10T12:00:00").tzinfo is timezone.utc
+    assert parse_timestamp("2026-12-10T12:00:00").tzinfo is UTC
     assert parse_timestamp(None) is None
 
 
@@ -69,7 +69,9 @@ def test_repo_filter_rejects_conflicting_families() -> None:
 
 
 def test_poll_returns_token_on_success(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(auth, "post_form", lambda url, payload: {"access_token": "ghu_x", "expires_in": 28800})
+    monkeypatch.setattr(
+        auth, "post_form", lambda url, payload: {"access_token": "ghu_x", "expires_in": 28800}
+    )
     token = auth.poll_for_token(make_code(), on_code=lambda code: None, sleep=lambda _: None)
     assert token.access_token == "ghu_x"
     assert token.expired is False
@@ -111,7 +113,7 @@ def test_poll_raises_when_device_flow_disabled(monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_poll_stops_when_code_expires(monkeypatch: pytest.MonkeyPatch) -> None:
-    expired = DeviceCode("dev", "ABCD", "https://github.com/login/device", datetime.now(timezone.utc), 1)
+    expired = DeviceCode("dev", "ABCD", "https://github.com/login/device", datetime.now(UTC), 1)
     with pytest.raises(AuthorizationError, match="过期"):
         auth.poll_for_token(expired, on_code=lambda code: None, sleep=lambda _: None)
 
@@ -126,7 +128,7 @@ def test_refresh_sends_no_client_secret(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setattr(auth, "post_form", fake_post)
     monkeypatch.setattr(auth.settings, "client_id", lambda: "cid")
 
-    stored = StoredToken("old", "ghr_old", datetime.now(timezone.utc) - timedelta(hours=1), None)
+    stored = StoredToken("old", "ghr_old", datetime.now(UTC) - timedelta(hours=1), None)
     refreshed = auth.refresh(stored)
 
     assert refreshed.access_token == "ghu_new"
@@ -136,7 +138,7 @@ def test_refresh_sends_no_client_secret(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def test_resolve_token_reuses_valid_stored_token(monkeypatch: pytest.MonkeyPatch) -> None:
-    stored = StoredToken("ghu_valid", expires_at=datetime.now(timezone.utc) + timedelta(hours=1))
+    stored = StoredToken("ghu_valid", expires_at=datetime.now(UTC) + timedelta(hours=1))
     monkeypatch.setattr(storage, "load_token", lambda: stored)
     monkeypatch.setattr(auth.storage, "load_token", lambda: stored)
     assert auth.resolve_token() == stored
@@ -146,8 +148,8 @@ def test_resolve_token_refreshes_when_expired(monkeypatch: pytest.MonkeyPatch) -
     stored = StoredToken(
         "old",
         "ghr_old",
-        datetime.now(timezone.utc) - timedelta(hours=1),
-        datetime.now(timezone.utc) + timedelta(days=30),
+        datetime.now(UTC) - timedelta(hours=1),
+        datetime.now(UTC) + timedelta(days=30),
     )
     saved: list[StoredToken] = []
     monkeypatch.setattr(auth.storage, "load_token", lambda: stored)
@@ -203,6 +205,8 @@ def test_resolve_token_passes_should_stop_through(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(auth, "poll_for_token", fake_poll)
     monkeypatch.setattr(auth.storage, "save_token", lambda token: None)
 
-    marker = lambda: True
+    def marker() -> bool:
+        return True
+
     auth.resolve_token(should_stop=marker)
     assert captured["should_stop"] is marker
