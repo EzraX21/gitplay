@@ -66,6 +66,9 @@ class AppState:
 
     def render(self, body: ft.Control) -> None:
         self.page.bgcolor = self.palette.canvas_default
+        # undo the sign-in screen's centring; the shell fills the window
+        self.page.horizontal_alignment = ft.CrossAxisAlignment.START
+        self.page.vertical_alignment = ft.MainAxisAlignment.START
         self.page.controls.clear()
         self.page.add(body)
 
@@ -259,4 +262,10 @@ def show_login(page: ft.Page) -> None:
 
     page.on_platform_brightness_change = lambda e: _login_brightness(page, e)
     page.controls.clear()
-    page.add(SignInScreen(page, on_signed_in).control())
+    palette = palette_for(page.platform_brightness == ft.Brightness.DARK)
+    page.bgcolor = palette.canvas_default
+    # The sign-in column is centred by the page itself; the app shell that
+    # follows is an expanding container and does not need this.
+    page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
+    page.vertical_alignment = ft.MainAxisAlignment.CENTER
+    page.add(SignInScreen(page, on_signed_in, palette).control())

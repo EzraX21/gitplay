@@ -6,35 +6,77 @@ import flet as ft
 
 from gitplay.api import GitPlayError, login
 from gitplay.api.models import DeviceCode
+from gitplay.ui import octicons
+from gitplay.ui.theme import (
+    BODY,
+    BORDER_WIDTH,
+    BUTTON,
+    FONT_FAMILY,
+    RADIUS,
+    SPACE_LG,
+    SPACE_SM,
+    SPACE_XL,
+    TITLE,
+    Palette,
+)
 
-GITHUB_SVG = """
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="24" height="24">
-    <path fill="#FFFFFF" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
-</svg>
-"""
+# github.com's sign-in column is 352px wide; everything inside it lines up to
+# that width (measured on github.com/login/device at 1280x900).
+COLUMN_WIDTH = 352
+LOGO_SIZE = 48
+PRIMARY_HEIGHT = 40  # --control-large-size, 2.5rem
 
 
-def build_login_button(on_click) -> ft.FilledButton:
-    return ft.FilledButton(
-        content=ft.Row(
-            controls=[
-                ft.Image(src=GITHUB_SVG, width=24, height=24, fit=ft.BoxFit.CONTAIN),
-                ft.Text("使用 GitHub 登录", color=ft.Colors.WHITE),
-            ],
-            alignment=ft.MainAxisAlignment.CENTER,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=10,
+def build_login_button(palette: Palette, on_click) -> ft.Container:
+    """GitHub's primary button: 352x40, green, 14px/500, 6px radius."""
+    return ft.Container(
+        content=ft.Text(
+            "使用 GitHub 登录",
+            size=BUTTON.size,
+            weight=ft.FontWeight.W_500,
+            color=palette.fg_on_emphasis,
+            font_family=FONT_FAMILY,
         ),
-        width=280,
-        style=ft.ButtonStyle(
-            bgcolor="#24292e",
-            color=ft.Colors.WHITE,
-            shape=ft.RoundedRectangleBorder(radius=8),
-            padding=ft.Padding.symmetric(horizontal=20, vertical=12),
-            overlay_color=ft.Colors.WHITE_10,
-            animation_duration=200,
-        ),
-        on_click=on_click,
+        width=COLUMN_WIDTH,
+        height=PRIMARY_HEIGHT,
+        bgcolor=palette.success_emphasis,
+        border=ft.Border.all(BORDER_WIDTH, "#1F232826"),
+        border_radius=RADIUS,
+        alignment=ft.Alignment.CENTER,
+        on_click=lambda e: on_click(),
+        ink=True,
+    )
+
+
+def build_sign_in_block(palette: Palette, on_click) -> ft.Column:
+    """The centred column: mark, heading, one line of copy, primary button."""
+    return ft.Column(
+        [
+            octicons.mark_github(palette.fg_default, size=LOGO_SIZE),
+            ft.Container(height=SPACE_LG),
+            ft.Text(
+                "使用 GitHub 登录",
+                size=TITLE.size,
+                weight=ft.FontWeight.W_600,
+                color=palette.fg_default,
+                font_family=FONT_FAMILY,
+            ),
+            ft.Container(height=SPACE_SM),
+            ft.Text(
+                "GitPlay 需要读取你的仓库列表，登录在 GitHub 网站上完成。",
+                size=BODY.size,
+                weight=ft.FontWeight.W_400,
+                color=palette.fg_muted,
+                font_family=FONT_FAMILY,
+                text_align=ft.TextAlign.CENTER,
+                width=COLUMN_WIDTH,
+            ),
+            ft.Container(height=SPACE_XL),
+            build_login_button(palette, on_click),
+        ],
+        spacing=0,
+        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+        width=COLUMN_WIDTH,
     )
 
 
@@ -84,27 +126,31 @@ class SignInScreen:
     updates come back through ``page.run_task``.
     """
 
-    def __init__(self, page: ft.Page, on_signed_in) -> None:
+    def __init__(self, page: ft.Page, on_signed_in, palette: Palette) -> None:
         self.page = page
         self.on_signed_in = on_signed_in
+        self.palette = palette
         self.launcher = ft.UrlLauncher()
         self.running = False
-        self.button = build_login_button(lambda e: self.start())
+        self.button = build_login_button(palette, lambda e: self.start())
+        self.block = build_sign_in_block(palette, lambda e: self.start())
 
     def control(self) -> ft.Control:
-        # A bare Column only takes the width of its children, so its
-        # horizontal_alignment has nothing to centre within and the button
-        # ends up pinned to the left edge. The container fills the page and
-        # centres the button in both axes.
-        return ft.Container(
-            content=self.button,
-            expand=True,
-            alignment=ft.Alignment.CENTER,
-        )
+        """The centred sign-in column.
+
+        Centring is done by the page (``show_login`` sets horizontal and
+        vertical alignment to CENTER). Wrapping the column in an expanding
+        container does not work: the container reports the column's own height,
+        so ``alignment`` has nothing to centre within and the block sits at the
+        top of the window.
+        """
+        return self.block
 
     def set_enabled(self, enabled: bool) -> None:
         self.button.disabled = not enabled
-        self.button.update()
+        self.button.opacity = 1.0 if enabled else 0.6
+        if self.button.page is not None:
+            self.button.update()
 
     def start(self) -> None:
         if self.running:
