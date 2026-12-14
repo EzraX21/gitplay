@@ -7,6 +7,7 @@ import flet as ft
 from gitplay.api import GitPlayError, login
 from gitplay.api.models import DeviceCode
 from gitplay.ui import dialogs, octicons
+from gitplay.ui.components import is_mounted
 from gitplay.ui.theme import (
     BODY,
     BORDER_WIDTH,
@@ -51,8 +52,13 @@ def build_login_button(palette: Palette, on_click) -> ft.Container:
     )
 
 
-def build_sign_in_block(palette: Palette, on_click) -> ft.Column:
-    """The centred column: mark, heading, one line of copy, primary button."""
+def build_sign_in_block(palette: Palette, button: ft.Control) -> ft.Column:
+    """The centred column: mark, heading, one line of copy, the primary button.
+
+    The button is passed in rather than built here so the caller can keep a
+    handle on the very same control: ``set_enabled`` disables it while a sign-in
+    is in flight, and disabling a second instance would do nothing visible.
+    """
     return ft.Column(
         [
             octicons.mark_github(palette.fg_default, size=LOGO_SIZE),
@@ -75,7 +81,7 @@ def build_sign_in_block(palette: Palette, on_click) -> ft.Column:
                 width=COLUMN_WIDTH,
             ),
             ft.Container(height=SPACE_XL),
-            build_login_button(palette, on_click),
+            button,
         ],
         spacing=0,
         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -161,9 +167,13 @@ class SignInScreen:
         self.on_signed_in = on_signed_in
         self.palette = palette
         self.launcher = ft.UrlLauncher()
+        # UrlLauncher is a page-level service: until it is attached to the
+        # view, launch_url() raises "Control must be added to the page first"
+        # and the browser never opens.
+        page.services.append(self.launcher)
         self.running = False
         self.button = build_login_button(palette, self.start)
-        self.block = build_sign_in_block(palette, self.start)
+        self.block = build_sign_in_block(palette, self.button)
 
     def control(self) -> ft.Control:
         """The centred sign-in column.
@@ -179,7 +189,9 @@ class SignInScreen:
     def set_enabled(self, enabled: bool) -> None:
         self.button.disabled = not enabled
         self.button.opacity = 1.0 if enabled else 0.6
-        if self.button.page is not None:
+        # Control.page raises when the control is not mounted, so it cannot be
+        # used as a None check; is_mounted walks the parent chain instead.
+        if is_mounted(self.button):
             self.button.update()
 
     def start(self) -> None:

@@ -38,6 +38,7 @@ class FakePage:
         self.controls: list[ft.Control] = []
         self.platform_brightness = ft.Brightness.LIGHT
         self.on_platform_brightness_change = None
+        self.services: list[ft.Control] = []
 
     def add(self, *controls: ft.Control) -> None:
         self.controls.extend(controls)

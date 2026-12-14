@@ -11,6 +11,7 @@ from gitplay.ui.components import (
     card,
     counter,
     heading,
+    is_mounted,
     profile_sidebar,
     repo_row,
     search_input,
@@ -123,20 +124,6 @@ def _listing(
     )
 
 
-def _is_mounted(control: ft.Control) -> bool:
-    """Whether ``control`` is attached to a page.
-
-    ``Control.update()`` raises when the tree is not on a page, which is the
-    normal state while the view is being assembled (and in unit tests).
-    """
-    node: ft.Control | None = control
-    while node is not None:
-        if isinstance(node, ft.Page):
-            return True
-        node = getattr(node, "parent", None)
-    return False
-
-
 class RepositoriesView:
     """The repository list together with its search box and filter buttons.
 
@@ -203,7 +190,7 @@ class RepositoriesView:
         visible = self.visible
         self.count.content.value = str(len(visible))  # counter() wraps a single Text
         self.listing.content = self._listing()
-        if _is_mounted(self.listing):
+        if is_mounted(self.listing):
             self.count.update()
             self.listing.update()
 

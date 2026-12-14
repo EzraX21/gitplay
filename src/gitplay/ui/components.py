@@ -180,6 +180,20 @@ def profile_sidebar(
     )
 
 
+def is_mounted(control: ft.Control) -> bool:
+    """Whether ``control`` is attached to a page.
+
+    ``Control.page`` raises a RuntimeError when the tree is not mounted, so it
+    cannot be used as a "is it there" check; walking the parent chain can.
+    """
+    node: ft.Control | None = control
+    while node is not None:
+        if isinstance(node, ft.Page):
+            return True
+        node = getattr(node, "parent", None)
+    return False
+
+
 def card(content: ft.Control, palette: Palette, *, padding: int = 16) -> ft.Container:
     """A GitHub ``.Box``: white surface, 1px border, 6px radius."""
     return ft.Container(
