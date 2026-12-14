@@ -7,6 +7,7 @@ import flet as ft
 from gitplay.api import GitPlayError, login
 from gitplay.api.models import DeviceCode
 from gitplay.ui import dialogs, octicons
+from gitplay.ui.components import is_mounted
 from gitplay.ui.theme import (
     BODY,
     BORDER_WIDTH,
@@ -166,6 +167,10 @@ class SignInScreen:
         self.on_signed_in = on_signed_in
         self.palette = palette
         self.launcher = ft.UrlLauncher()
+        # UrlLauncher is a page-level service: until it is attached to the
+        # view, launch_url() raises "Control must be added to the page first"
+        # and the browser never opens.
+        page.services.append(self.launcher)
         self.running = False
         self.button = build_login_button(palette, self.start)
         self.block = build_sign_in_block(palette, self.button)
@@ -184,7 +189,9 @@ class SignInScreen:
     def set_enabled(self, enabled: bool) -> None:
         self.button.disabled = not enabled
         self.button.opacity = 1.0 if enabled else 0.6
-        if self.button.page is not None:
+        # Control.page raises when the control is not mounted, so it cannot be
+        # used as a None check; is_mounted walks the parent chain instead.
+        if is_mounted(self.button):
             self.button.update()
 
     def start(self) -> None:
