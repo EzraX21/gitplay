@@ -160,6 +160,7 @@ class RepositoriesView:
         on_query: Callable[[str], None] | None = None,
         on_new: Callable[[], None] | None = None,
         on_open: OpenRepo | None = None,
+        window_width: int | None = None,
     ) -> None:
         self.profile = profile
         self.repos = repos
@@ -173,6 +174,7 @@ class RepositoriesView:
         self.on_query = on_query or (lambda value: None)
         self.on_new = on_new or (lambda: None)
         self.on_open = on_open
+        self.window_width = window_width
 
         self.count = counter(str(len(self.visible)), palette)
         self.listing = ft.Container(content=self._listing())
@@ -265,7 +267,13 @@ class RepositoriesView:
             vertical_alignment=ft.CrossAxisAlignment.START,
         )
         return shell(
-            self.profile, self.palette, "/repositories", body, self.on_navigate, self.on_logout
+            self.profile,
+            self.palette,
+            "/repositories",
+            body,
+            self.on_navigate,
+            self.on_logout,
+            window_width=self.window_width,
         )
 
 
@@ -283,6 +291,7 @@ def build(
     on_search: Callable[[str], None] | None = None,
     on_new: Callable[[], None] | None = None,
     on_open: OpenRepo | None = None,
+    window_width: int | None = None,
 ) -> ft.Control:
     return RepositoriesView(
         profile,
@@ -297,4 +306,5 @@ def build(
         on_query=on_search,
         on_new=on_new,
         on_open=on_open,
+        window_width=window_width,
     ).control()

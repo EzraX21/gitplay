@@ -122,6 +122,8 @@ def build(
     open_url: OpenUrl,
     on_navigate: Callable[[str], None],
     on_logout: Callable[[], None],
+    *,
+    window_width: int | None = None,
 ) -> ft.Control:
     badges: list[ft.Control] = []
     if repo.private:
@@ -220,4 +222,12 @@ def build(
         scroll=ft.ScrollMode.AUTO,
     )
 
-    return shell(profile, palette, "/repositories", body, on_navigate, on_logout)
+    return shell(
+        profile,
+        palette,
+        "/repositories",
+        body,
+        on_navigate,
+        on_logout,
+        window_width=window_width,
+    )

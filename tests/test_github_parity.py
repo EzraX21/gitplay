@@ -63,6 +63,39 @@ def test_content_column_starts_where_github_puts_it() -> None:
     assert PAGE_PADDING + SIDEBAR_WIDTH + SIDEBAR_GAP == 352
 
 
+def test_content_column_stops_at_1280() -> None:
+    assert layout.content_width(None) == 1280
+    assert layout.content_width(1600) == 1280
+    assert layout.content_width(1280) == 1280
+    assert layout.content_width(1000) == 1000
+
+
+@pytest.mark.parametrize(
+    ("window_width", "expected_width"),
+    [(1600, 1280), (1280, 1280), (1000, 1000), (None, 1280)],
+)
+def test_shell_centres_a_fixed_width_content_column(
+    window_width: int | None, expected_width: int
+) -> None:
+    body = ft.Text("body")
+    control = layout.shell(
+        make_profile(),
+        LIGHT,
+        "/",
+        body,
+        lambda route: None,
+        lambda: None,
+        window_width=window_width,
+    )
+
+    column = next(c for c in walk(control) if isinstance(c, ft.Container) and c.content is body)
+    assert column.width == expected_width
+
+    row = next(c for c in walk(control) if isinstance(c, ft.Row) and column in c.controls)
+    assert row.controls[0].expand and row.controls[2].expand
+    assert row.controls[1] is column
+
+
 def test_repositories_page_has_the_profile_sidebar() -> None:
     control = repositories.build(
         make_profile(),
@@ -202,3 +235,80 @@ def test_profile_type_scale_is_used_consistently() -> None:
     # a profile without a name falls back to the login at display size
     sizes = {c.size for c in walk(control) if isinstance(c, ft.Text) and c.value == "octocat"}
     assert 24 in sizes
+
+
+# --- container-xl -------------------------------------------------------------
+
+
+def test_content_column_is_capped_at_githubs_1280() -> None:
+    """github.com's container-xl is max-width 1280 and centred.
+
+    Measured on the live site: at a 1600px viewport the container rect is
+    x=160 w=1280, and the repository row spans x 512..1407 (896 wide).
+    """
+    from gitplay.ui.layout import CONTENT_MAX_WIDTH, content_width
+
+    assert CONTENT_MAX_WIDTH == 1280
+    assert content_width(1920) == 1280
+    assert content_width(1600) == 1280
+    assert content_width(1280) == 1280
+    assert content_width(1000) == 1000
+    assert content_width(None) == 1280
+
+
+def test_shell_caps_the_column_and_centres_it_with_spacers() -> None:
+    from gitplay.ui import layout
+
+    control = layout.shell(
+        make_profile(),
+        LIGHT,
+        "/",
+        ft.Text("body"),
+        lambda route: None,
+        lambda: None,
+        window_width=1600,
+    )
+
+    row = control.content.controls[1]
+    assert isinstance(row, ft.Row)
+    left, column, right = row.controls
+    assert column.width == 1280
+    assert left.expand is True and right.expand is True
+    # the header spans the whole window, so it must not sit inside the column
+    assert row.controls[0] is not control.content.controls[0]
+
+
+# --- dialogs ------------------------------------------------------------------
+
+
+def test_dialog_is_a_github_surface() -> None:
+    from gitplay.ui import dialogs
+
+    d = dialogs.dialog(LIGHT, title="标题", body=[ft.Text("body")], actions=[])
+
+    assert d.bgcolor == LIGHT.canvas_default
+    assert d.shape.radius == 12
+    # header, body, footer
+    column = d.content.content
+    assert len(column.controls) == 3
+
+
+def test_dialog_header_is_tinted_and_bordered() -> None:
+    from gitplay.ui import dialogs
+
+    d = dialogs.dialog(LIGHT, title="标题", body=[], actions=[])
+    header = d.content.content.controls[0]
+
+    assert header.border.bottom.color == LIGHT.border_default
+    title = header.content
+    assert title.size == 16 and title.weight == ft.FontWeight.W_600
+
+
+def test_text_field_matches_the_form_control() -> None:
+    from gitplay.ui import dialogs
+
+    field = dialogs.text_field(LIGHT, "仓库名称")
+
+    assert field.height == 32
+    assert field.border_radius == 6
+    assert field.border_color == LIGHT.control_border

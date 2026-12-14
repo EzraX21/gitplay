@@ -6,7 +6,8 @@ from gitplay.api import GitPlay, GitPlayError
 from gitplay.api.entities import RepoSummary, UserProfile
 from gitplay.pages import dashboard, repositories, repository
 from gitplay.pages.login import SignInScreen
-from gitplay.ui.theme import Palette, palette_for
+from gitplay.ui import dialogs, layout
+from gitplay.ui.theme import FONT_FAMILY, META, Palette, palette_for
 
 ROUTE_DASHBOARD = "/"
 ROUTE_REPOSITORIES = "/repositories"
@@ -25,6 +26,23 @@ class AppState:
         self.loading = False
         self.load_error: str | None = None
         self.repositories: repositories.RepositoriesView | None = None
+        self._rendered_width = self.window_width
+
+    @property
+    def window_width(self) -> int | None:
+        return getattr(self.page, "width", None)
+
+    def on_resize(self, e: ft.Event) -> None:
+        """Re-render only when the content column's width actually changes.
+
+        github.com's container-xl stops growing at 1280, so narrowing the
+        window does not need a rebuild until it drops below that.
+        """
+        width = self.window_width
+        if layout.content_width(width) == layout.content_width(self._rendered_width):
+            return
+        self._rendered_width = width
+        self.render_current()
 
     @property
     def is_dark(self) -> bool:
@@ -65,6 +83,7 @@ class AppState:
         self.query = value
 
     def render(self, body: ft.Control) -> None:
+        self._rendered_width = self.window_width
         self.page.bgcolor = self.palette.canvas_default
         # undo the sign-in screen's centring; the shell fills the window
         self.page.horizontal_alignment = ft.CrossAxisAlignment.START
@@ -98,6 +117,7 @@ class AppState:
                 on_retry=self.reload,
                 loading=self.loading,
                 error=self.load_error,
+                window_width=self.window_width,
             )
         )
 
@@ -146,6 +166,7 @@ class AppState:
             on_query=self.remember_query,
             on_new=self.new_repository,
             on_open=self.open_repository,
+            window_width=self.window_width,
         )
         self.render(self.repositories.control())
 
@@ -165,6 +186,7 @@ class AppState:
                 self.open_url,
                 self.navigate,
                 self.logout,
+                window_width=self.window_width,
             )
         )
         return True
@@ -173,12 +195,13 @@ class AppState:
         self.page.run_task(self._new_repository)
 
     async def _new_repository(self) -> None:
-        name_field = ft.TextField(label="仓库名称", autofocus=True)
-        description_field = ft.TextField(label="描述", multiline=2)
-        private_switch = ft.Switch(label="私有", value=False)
-        error = ft.Text("", color=self.palette.fg_danger, size=12)
+        palette = self.palette
+        name_field = dialogs.text_field(palette, "仓库名称", autofocus=True)
+        description_field = dialogs.text_field(palette, "描述", multiline=2)
+        private_switch = ft.Switch(label="私有", value=False, active_color=palette.success_emphasis)
+        error = ft.Text("", color=palette.fg_danger, size=META.size, font_family=FONT_FAMILY)
 
-        def create(e: ft.ControlEvent) -> None:
+        def create() -> None:
             name = name_field.value.strip()
             if not name:
                 error.value = "请输入仓库名称。"
@@ -193,17 +216,13 @@ class AppState:
             )
 
         self.page.show_dialog(
-            ft.AlertDialog(
-                modal=True,
-                title=ft.Text("新建仓库"),
-                content=ft.Column(
-                    [name_field, description_field, private_switch, error],
-                    tight=True,
-                    spacing=12,
-                ),
+            dialogs.dialog(
+                palette,
+                title="新建仓库",
+                body=[name_field, description_field, private_switch, error],
                 actions=[
-                    ft.TextButton("取消", on_click=lambda e: self.page.pop_dialog()),
-                    ft.FilledButton("创建", on_click=create),
+                    dialogs.button("取消", palette, lambda: self.page.pop_dialog()),
+                    dialogs.button("创建", palette, create, primary=True),
                 ],
             )
         )
@@ -258,6 +277,7 @@ def show_login(page: ft.Page) -> None:
         app.client = client
         app.profile = profile
         page.on_platform_brightness_change = app.on_brightness_change
+        page.on_resize = app.on_resize
         app.reload()
 
     page.on_platform_brightness_change = lambda e: _login_brightness(page, e)
