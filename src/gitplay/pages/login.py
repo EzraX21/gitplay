@@ -51,8 +51,13 @@ def build_login_button(palette: Palette, on_click) -> ft.Container:
     )
 
 
-def build_sign_in_block(palette: Palette, on_click) -> ft.Column:
-    """The centred column: mark, heading, one line of copy, primary button."""
+def build_sign_in_block(palette: Palette, button: ft.Control) -> ft.Column:
+    """The centred column: mark, heading, one line of copy, the primary button.
+
+    The button is passed in rather than built here so the caller can keep a
+    handle on the very same control: ``set_enabled`` disables it while a sign-in
+    is in flight, and disabling a second instance would do nothing visible.
+    """
     return ft.Column(
         [
             octicons.mark_github(palette.fg_default, size=LOGO_SIZE),
@@ -75,7 +80,7 @@ def build_sign_in_block(palette: Palette, on_click) -> ft.Column:
                 width=COLUMN_WIDTH,
             ),
             ft.Container(height=SPACE_XL),
-            build_login_button(palette, on_click),
+            button,
         ],
         spacing=0,
         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -163,7 +168,7 @@ class SignInScreen:
         self.launcher = ft.UrlLauncher()
         self.running = False
         self.button = build_login_button(palette, self.start)
-        self.block = build_sign_in_block(palette, self.start)
+        self.block = build_sign_in_block(palette, self.button)
 
     def control(self) -> ft.Control:
         """The centred sign-in column.

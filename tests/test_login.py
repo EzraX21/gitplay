@@ -59,7 +59,7 @@ def test_control_is_the_block_itself() -> None:
 
 
 def test_block_starts_with_the_github_mark() -> None:
-    block = build_sign_in_block(LIGHT, lambda: None)
+    block = build_sign_in_block(LIGHT, build_login_button(LIGHT, lambda: None))
 
     first = block.controls[0]
     assert isinstance(first, ft.Image)
@@ -68,7 +68,7 @@ def test_block_starts_with_the_github_mark() -> None:
 
 
 def test_block_has_a_heading_and_one_line_of_copy() -> None:
-    block = build_sign_in_block(LIGHT, lambda: None)
+    block = build_sign_in_block(LIGHT, build_login_button(LIGHT, lambda: None))
     labels = texts(block)
 
     assert "使用 GitHub 登录" in labels
@@ -119,3 +119,10 @@ def test_screen_uses_the_palette_it_was_given() -> None:
 
     assert dark.button.bgcolor == DARK.success_emphasis
     assert palette_for(True) is DARK
+
+
+def test_the_button_it_disables_is_the_one_on_screen() -> None:
+    """set_enabled() reads self.button.page, which a second unmounted button lacks."""
+    screen = SignInScreen(FakePage(), on_signed_in=lambda c, p: None, palette=LIGHT)
+
+    assert screen.button is screen.block.controls[-1]
