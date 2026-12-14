@@ -6,7 +6,7 @@ from gitplay.api import GitPlay, GitPlayError
 from gitplay.api.entities import RepoSummary, UserProfile
 from gitplay.pages import dashboard, repositories, repository
 from gitplay.pages.login import SignInScreen
-from gitplay.ui import dialogs, layout
+from gitplay.ui import dialogs, layout, theme
 from gitplay.ui.theme import FONT_FAMILY, META, Palette, palette_for
 
 ROUTE_DASHBOARD = "/"
@@ -39,7 +39,9 @@ class AppState:
         window does not need a rebuild until it drops below that.
         """
         width = self.window_width
-        if layout.content_width(width) == layout.content_width(self._rendered_width):
+        if layout.content_width(width) == layout.content_width(
+            self._rendered_width
+        ) and theme.font_scale_for(width) == theme.font_scale_for(self._rendered_width):
             return
         self._rendered_width = width
         self.render_current()
@@ -74,6 +76,17 @@ class AppState:
         self.repo_filter = value
         self.render_current()
 
+    def global_search(self, value: str) -> None:
+        """Search every repository, from any page.
+
+        The header field only submits on Enter, so re-rendering here cannot
+        steal focus mid-typing.
+        """
+        self.query = value.strip()
+        self.selected_repo = None
+        self.route = ROUTE_REPOSITORIES
+        self.render_current()
+
     def remember_query(self, value: str) -> None:
         """Store the search text without re-rendering.
 
@@ -84,6 +97,9 @@ class AppState:
 
     def render(self, body: ft.Control) -> None:
         self._rendered_width = self.window_width
+        # every page reads its sizes through theme.scaled(); set the factor for
+        # this window before the tree is built
+        theme.set_font_scale(theme.font_scale_for(self.window_width))
         self.page.bgcolor = self.palette.canvas_default
         # undo the sign-in screen's centring; the shell fills the window
         self.page.horizontal_alignment = ft.CrossAxisAlignment.START
@@ -118,6 +134,8 @@ class AppState:
                 loading=self.loading,
                 error=self.load_error,
                 window_width=self.window_width,
+                on_global_search=self.global_search,
+                global_search_value=self.query,
             )
         )
 
@@ -167,6 +185,8 @@ class AppState:
             on_new=self.new_repository,
             on_open=self.open_repository,
             window_width=self.window_width,
+            on_global_search=self.global_search,
+            global_search_value=self.query,
         )
         self.render(self.repositories.control())
 
@@ -187,6 +207,8 @@ class AppState:
                 self.navigate,
                 self.logout,
                 window_width=self.window_width,
+                on_global_search=self.global_search,
+                global_search_value=self.query,
             )
         )
         return True

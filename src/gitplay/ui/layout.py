@@ -11,9 +11,13 @@ from gitplay.ui.theme import (
     BODY,
     BORDER_WIDTH,
     BUTTON,
+    CONTROL_HEIGHT,
+    FONT_FAMILY,
     PAGE_PADDING,
+    RADIUS,
     SECTION,
     Palette,
+    scaled,
 )
 
 HEADER_HEIGHT = 64
@@ -26,12 +30,48 @@ NAV_ITEMS = [
 ]
 
 
+def search_box(
+    palette: Palette,
+    on_submit: Callable[[str], None],
+    *,
+    value: str = "",
+    width: int = 280,
+) -> ft.TextField:
+    """The header search field, styled for the dark bar.
+
+    Submitting (Enter) is what triggers the search: filtering on every
+    keystroke would rebuild the page and drop focus, the same trap the
+    repository list hit.
+    """
+    return ft.TextField(
+        value=value,
+        hint_text="搜索仓库…",
+        width=width,
+        height=CONTROL_HEIGHT,
+        text_size=scaled(BODY.size),
+        text_style=ft.TextStyle(font_family=FONT_FAMILY, color=palette.fg_on_emphasis),
+        hint_style=ft.TextStyle(font_family=FONT_FAMILY, color="#B3FFFFFF", size=scaled(BODY.size)),
+        content_padding=ft.Padding.symmetric(horizontal=12, vertical=5),
+        bgcolor="#1F2A37",
+        border_color="#3D444D",
+        focused_border_color=palette.fg_on_emphasis,
+        border_radius=RADIUS,
+        filled=True,
+        fill_color="#1F2A37",
+        prefix_icon=ft.Icons.SEARCH,
+        on_submit=lambda e: on_submit(e.control.value),
+    )
+
+
 def top_bar(
     profile: UserProfile,
     palette: Palette,
     active: str,
     on_navigate: Callable[[str], None],
     on_logout: Callable[[], None],
+    *,
+    on_search: Callable[[str], None] | None = None,
+    search_value: str = "",
 ) -> ft.Container:
     """GitHub's global header: 64px tall, dark, white 14px/600 links."""
 
@@ -68,6 +108,7 @@ def top_bar(
                     tight=True,
                 ),
                 ft.Container(expand=True),
+                *([search_box(palette, on_search, value=search_value)] if on_search else []),
                 ft.Row(
                     [
                         ft.CircleAvatar(
@@ -118,6 +159,8 @@ def shell(
     on_logout: Callable[[], None],
     *,
     window_width: int | None = None,
+    on_search: Callable[[str], None] | None = None,
+    search_value: str = "",
 ) -> ft.Control:
     """Full-width header plus a centred, max-1280 content column.
 
@@ -135,7 +178,15 @@ def shell(
     return ft.Container(
         content=ft.Column(
             [
-                top_bar(profile, palette, active, on_navigate, on_logout),
+                top_bar(
+                    profile,
+                    palette,
+                    active,
+                    on_navigate,
+                    on_logout,
+                    on_search=on_search,
+                    search_value=search_value,
+                ),
                 ft.Row(
                     [
                         ft.Container(expand=True),

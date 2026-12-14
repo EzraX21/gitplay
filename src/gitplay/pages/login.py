@@ -22,6 +22,7 @@ from gitplay.ui.theme import (
     SPACE_XS,
     TITLE,
     Palette,
+    scaled,
 )
 
 # github.com's sign-in column is 352px wide; everything inside it lines up to
@@ -36,7 +37,7 @@ def build_login_button(palette: Palette, on_click) -> ft.Container:
     return ft.Container(
         content=ft.Text(
             "使用 GitHub 登录",
-            size=BUTTON.size,
+            size=scaled(BUTTON.size),
             weight=ft.FontWeight.W_500,
             color=palette.fg_on_emphasis,
             font_family=FONT_FAMILY,
@@ -65,7 +66,7 @@ def build_sign_in_block(palette: Palette, button: ft.Control) -> ft.Column:
             ft.Container(height=SPACE_LG),
             ft.Text(
                 "使用 GitHub 登录",
-                size=TITLE.size,
+                size=scaled(TITLE.size),
                 weight=ft.FontWeight.W_600,
                 color=palette.fg_default,
                 font_family=FONT_FAMILY,
@@ -73,7 +74,7 @@ def build_sign_in_block(palette: Palette, button: ft.Control) -> ft.Column:
             ft.Container(height=SPACE_SM),
             ft.Text(
                 "GitPlay 需要读取你的仓库列表，登录在 GitHub 网站上完成。",
-                size=BODY.size,
+                size=scaled(BODY.size),
                 weight=ft.FontWeight.W_400,
                 color=palette.fg_muted,
                 font_family=FONT_FAMILY,
@@ -100,14 +101,14 @@ class DeviceDialog:
                 decoration=ft.TextDecoration.UNDERLINE,
                 color=palette.fg_link,
                 font_family=FONT_FAMILY,
-                size=BODY.size,
+                size=scaled(BODY.size),
             ),
         )
         self.body = ft.Column(
             [
                 ft.Text(
                     "浏览器已自动打开 GitHub 授权页面。如果没有弹出，打开下面的地址：",
-                    size=BODY.size,
+                    size=scaled(BODY.size),
                     color=palette.fg_default,
                     font_family=FONT_FAMILY,
                 ),
@@ -115,7 +116,7 @@ class DeviceDialog:
                 ft.Container(height=SPACE_XS),
                 ft.Text(
                     "然后输入这个验证码：",
-                    size=BODY.size,
+                    size=scaled(BODY.size),
                     color=palette.fg_default,
                     font_family=FONT_FAMILY,
                 ),
@@ -127,7 +128,7 @@ class DeviceDialog:
                         ),
                         ft.Text(
                             "等待授权中…",
-                            size=META.size,
+                            size=scaled(META.size),
                             color=palette.fg_muted,
                             font_family=FONT_FAMILY,
                         ),

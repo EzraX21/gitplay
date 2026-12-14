@@ -148,6 +148,8 @@ class RepositoriesView:
         on_new: Callable[[], None] | None = None,
         on_open: OpenRepo | None = None,
         window_width: int | None = None,
+        on_global_search: Callable[[str], None] | None = None,
+        global_search_value: str = "",
     ) -> None:
         self.profile = profile
         self.repos = repos
@@ -162,6 +164,8 @@ class RepositoriesView:
         self.on_new = on_new or (lambda: None)
         self.on_open = on_open
         self.window_width = window_width
+        self.on_global_search = on_global_search
+        self.global_search_value = global_search_value
 
         self.count = counter(str(len(self.visible)), palette)
         self.listing = ft.Container(content=self._listing())
@@ -261,6 +265,8 @@ class RepositoriesView:
             self.on_navigate,
             self.on_logout,
             window_width=self.window_width,
+            on_search=self.on_global_search,
+            search_value=self.global_search_value,
         )
 
 
@@ -279,6 +285,8 @@ def build(
     on_new: Callable[[], None] | None = None,
     on_open: OpenRepo | None = None,
     window_width: int | None = None,
+    on_global_search: Callable[[str], None] | None = None,
+    global_search_value: str = "",
 ) -> ft.Control:
     return RepositoriesView(
         profile,
@@ -294,4 +302,6 @@ def build(
         on_new=on_new,
         on_open=on_open,
         window_width=window_width,
+        on_global_search=on_global_search,
+        global_search_value=global_search_value,
     ).control()

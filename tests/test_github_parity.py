@@ -312,3 +312,108 @@ def test_text_field_matches_the_form_control() -> None:
     assert field.height == 32
     assert field.border_radius == 6
     assert field.border_color == LIGHT.control_border
+
+
+# --- responsive type scale ----------------------------------------------------
+
+
+def test_font_scale_is_one_at_the_reference_width() -> None:
+    from gitplay.ui import theme
+
+    assert theme.font_scale_for(1280) == 1.0
+    assert theme.font_scale_for(None) == 1.0
+
+
+def test_font_scale_grows_and_shrinks_with_the_window() -> None:
+    from gitplay.ui import theme
+
+    assert theme.font_scale_for(1600) == theme.MAX_FONT_SCALE
+    assert theme.font_scale_for(1920) == theme.MAX_FONT_SCALE  # clamped
+    assert theme.font_scale_for(800) == theme.MIN_FONT_SCALE
+    assert theme.font_scale_for(400) == theme.MIN_FONT_SCALE  # clamped
+    assert theme.MIN_FONT_SCALE < theme.font_scale_for(1200) < 1.0  # 0.9375
+
+
+def test_scaled_returns_whole_pixels_and_never_goes_tiny() -> None:
+    from gitplay.ui import theme
+
+    theme.set_font_scale(1.125)
+    assert theme.scaled(14) == 16
+    assert theme.scaled(20) == 22
+
+    theme.set_font_scale(theme.MIN_FONT_SCALE)
+    assert theme.scaled(12) == 10
+    assert theme.scaled(2) == 9  # floor
+
+    theme.set_font_scale(1.0)
+
+
+def test_text_helper_applies_the_current_scale() -> None:
+    from gitplay.ui import theme
+
+    theme.set_font_scale(1.125)
+    try:
+        assert components.text("x", LIGHT, BODY).size == 16
+    finally:
+        theme.set_font_scale(1.0)
+
+    assert components.text("x", LIGHT, BODY).size == 14
+
+
+# --- global search ------------------------------------------------------------
+
+
+def test_header_has_a_search_box_when_a_handler_is_given() -> None:
+    from gitplay.ui import layout
+
+    with_search = layout.top_bar(
+        make_profile(), LIGHT, "/", lambda r: None, lambda: None, on_search=lambda v: None
+    )
+    without = layout.top_bar(make_profile(), LIGHT, "/", lambda r: None, lambda: None)
+
+    def fields(control):
+        return [c for c in walk(control) if isinstance(c, ft.TextField)]
+
+    assert len(fields(with_search)) == 1
+    assert fields(without) == []
+
+
+def test_search_box_submits_rather_than_filtering_per_keystroke() -> None:
+    """Submitting avoids the rebuild-and-lose-focus trap of on_change."""
+    from gitplay.ui import layout
+
+    seen: list[str] = []
+    box = layout.search_box(LIGHT, seen.append)
+
+    assert box.on_change is None
+    assert box.on_submit is not None
+
+    box.value = "gitplay"
+    box.on_submit(ft.Event("submit", box))
+    assert seen == ["gitplay"]
+
+
+def test_global_search_jumps_to_the_repository_list() -> None:
+    from gitplay.app import AppState
+
+    class Page:
+        controls: list = []
+        platform_brightness = ft.Brightness.LIGHT
+        width = 1280
+
+        def add(self, *c):
+            self.controls.extend(c)
+
+        def update(self):
+            pass
+
+    state = AppState(Page())
+    state.profile = make_profile()
+    state.repos = [make_repo("Hello-World")]
+    state.selected_repo = "octocat/Hello-World"
+
+    state.global_search("  hello  ")
+
+    assert state.query == "hello"  # trimmed
+    assert state.route == "/repositories"  # jumped to the list
+    assert state.selected_repo is None  # left the detail view

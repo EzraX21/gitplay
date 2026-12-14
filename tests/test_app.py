@@ -172,21 +172,26 @@ def test_brightness_change_rerenders_with_dark_palette(app: tuple[AppState, Fake
     assert page.bgcolor == DARK.canvas_default
 
 
-def test_resize_rerenders_only_when_the_content_column_changes(
+def test_resize_rerenders_only_when_the_layout_actually_changes(
     app: tuple[AppState, FakePage], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Two things drive a rebuild: the 1280 column cap and the type scale."""
     state, page = app
     renders: list[None] = []
     monkeypatch.setattr(state, "render_current", lambda: renders.append(None))
 
-    page.width = 1600  # still capped at 1280, so the column is unchanged
+    page.width = 1280  # same width class as the initial render
     state.on_resize(None)
     assert renders == []
 
-    page.width = 800
+    page.width = 1600  # column stays 1280, but the type scale grows
     state.on_resize(None)
     assert len(renders) == 1
 
-    page.width = 700
+    page.width = 1500  # same column, same clamped scale -> nothing to do
+    state.on_resize(None)
+    assert len(renders) == 1
+
+    page.width = 800  # narrower than 1280, so the column changes
     state.on_resize(None)
     assert len(renders) == 2
