@@ -162,8 +162,8 @@ class SignInScreen:
         self.palette = palette
         self.launcher = ft.UrlLauncher()
         self.running = False
-        self.button = build_login_button(palette, lambda e: self.start())
-        self.block = build_sign_in_block(palette, lambda e: self.start())
+        self.button = build_login_button(palette, self.start)
+        self.block = build_sign_in_block(palette, self.start)
 
     def control(self) -> ft.Control:
         """The centred sign-in column.
@@ -189,7 +189,7 @@ class SignInScreen:
         self.set_enabled(False)
 
         cancelled = threading.Event()
-        dialog = DeviceDialog(self.palette, on_cancel=lambda ev: self.cancel(cancelled))
+        dialog = DeviceDialog(self.palette, on_cancel=lambda: self.cancel(cancelled))
 
         async def show_code(code: DeviceCode) -> None:
             if cancelled.is_set():
