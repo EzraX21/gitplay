@@ -28,6 +28,7 @@ from gitplay.ui.theme import (
     SPACE_XS,
     Palette,
     Type,
+    scaled,
 )
 
 LANGUAGE_COLORS = {
@@ -88,7 +89,7 @@ def text(
 ) -> ft.Text:
     return ft.Text(
         value,
-        size=scale.size,
+        size=scaled(scale.size),
         weight=_weight(scale.weight),
         color=color or palette.fg_default,
         font_family=FONT_FAMILY,
@@ -115,9 +116,10 @@ def link(
 ) -> ft.Text:
     return ft.Text(
         value,
-        size=scale.size,
+        size=scaled(scale.size),
         weight=_weight(scale.weight),
         color=palette.fg_link,
+        font_family=FONT_FAMILY,
         on_tap=lambda e: open_url(url),
     )
 
@@ -131,9 +133,10 @@ def action_link(
 ) -> ft.Text:
     return ft.Text(
         value,
-        size=scale.size,
+        size=scaled(scale.size),
         weight=_weight(scale.weight),
         color=palette.fg_link,
+        font_family=FONT_FAMILY,
         on_tap=lambda e: on_click(),
     )
 

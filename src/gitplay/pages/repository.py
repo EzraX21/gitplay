@@ -124,6 +124,8 @@ def build(
     on_logout: Callable[[], None],
     *,
     window_width: int | None = None,
+    on_global_search: Callable[[str], None] | None = None,
+    global_search_value: str = "",
 ) -> ft.Control:
     badges: list[ft.Control] = []
     if repo.private:

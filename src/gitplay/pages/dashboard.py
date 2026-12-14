@@ -121,6 +121,8 @@ def build(
     loading: bool = False,
     error: str | None = None,
     window_width: int | None = None,
+    on_global_search: Callable[[str], None] | None = None,
+    global_search_value: str = "",
 ) -> ft.Control:
     private_count = sum(1 for repo in repos if repo.private)
     total_stars = sum(repo.stargazers_count for repo in repos)

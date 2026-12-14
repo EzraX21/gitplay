@@ -149,3 +149,39 @@ AVATAR_LARGE = 296
 
 def palette_for(is_dark: bool) -> Palette:
     return DARK if is_dark else LIGHT
+
+
+# --- responsive type scale ----------------------------------------------------
+#
+# github.com keeps its type fixed and only reflows. This app scales it a little
+# with the window, which is a deliberate departure: the reference width (1280)
+# reproduces the site exactly, and the scale stays inside ±12.5% so nothing
+# drifts far from the measured sizes.
+
+REFERENCE_WIDTH = 1280
+MIN_FONT_SCALE = 0.875
+MAX_FONT_SCALE = 1.125
+
+_font_scale = 1.0
+
+
+def font_scale_for(window_width: int | None) -> float:
+    """How much to multiply every type size by at this window width."""
+    if not window_width or window_width <= 0:
+        return 1.0
+    raw = window_width / REFERENCE_WIDTH
+    return round(min(max(raw, MIN_FONT_SCALE), MAX_FONT_SCALE), 4)
+
+
+def set_font_scale(scale: float) -> None:
+    global _font_scale
+    _font_scale = scale
+
+
+def current_font_scale() -> float:
+    return _font_scale
+
+
+def scaled(size: int) -> int:
+    """A type size with the current window scale applied, in whole pixels."""
+    return max(9, round(size * _font_scale))
