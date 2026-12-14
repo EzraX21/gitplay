@@ -6,16 +6,19 @@ import flet as ft
 
 from gitplay.api import GitPlayError, login
 from gitplay.api.models import DeviceCode
-from gitplay.ui import octicons
+from gitplay.ui import dialogs, octicons
 from gitplay.ui.theme import (
     BODY,
     BORDER_WIDTH,
     BUTTON,
     FONT_FAMILY,
+    META,
     RADIUS,
     SPACE_LG,
+    SPACE_MD,
     SPACE_SM,
     SPACE_XL,
+    SPACE_XS,
     TITLE,
     Palette,
 )
@@ -81,39 +84,66 @@ def build_sign_in_block(palette: Palette, on_click) -> ft.Column:
 
 
 class DeviceDialog:
-    def __init__(self, on_cancel) -> None:
-        self.code = ft.Text("------", size=30, weight=ft.FontWeight.BOLD, selectable=True)
+    """The device-code card, built like a GitHub modal."""
+
+    def __init__(self, palette: Palette, on_cancel) -> None:
+        self.code_box = dialogs.code_block("------", palette)
         self.link = ft.TextSpan(
             "",
-            style=ft.TextStyle(decoration=ft.TextDecoration.UNDERLINE, color=ft.Colors.BLUE_400),
-        )
-        self.dialog = ft.AlertDialog(
-            modal=True,
-            title=ft.Text("使用 GitHub 登录"),
-            content=ft.Column(
-                [
-                    ft.Text("浏览器已自动打开授权页面。如果没有弹出，点击下面的地址："),
-                    ft.Text(spans=[self.link]),
-                    ft.Divider(),
-                    ft.Text("然后在页面中输入这个验证码："),
-                    self.code,
-                    ft.Row(
-                        [
-                            ft.ProgressRing(width=16, height=16, stroke_width=2),
-                            ft.Text("等待授权中…"),
-                        ],
-                        spacing=8,
-                        tight=True,
-                    ),
-                ],
-                tight=True,
-                spacing=12,
+            style=ft.TextStyle(
+                decoration=ft.TextDecoration.UNDERLINE,
+                color=palette.fg_link,
+                font_family=FONT_FAMILY,
+                size=BODY.size,
             ),
-            actions=[ft.TextButton("取消", on_click=on_cancel)],
+        )
+        self.body = ft.Column(
+            [
+                ft.Text(
+                    "浏览器已自动打开 GitHub 授权页面。如果没有弹出，打开下面的地址：",
+                    size=BODY.size,
+                    color=palette.fg_default,
+                    font_family=FONT_FAMILY,
+                ),
+                ft.Text(spans=[self.link]),
+                ft.Container(height=SPACE_XS),
+                ft.Text(
+                    "然后输入这个验证码：",
+                    size=BODY.size,
+                    color=palette.fg_default,
+                    font_family=FONT_FAMILY,
+                ),
+                self.code_box,
+                ft.Row(
+                    [
+                        ft.ProgressRing(
+                            width=16, height=16, stroke_width=2, color=palette.fg_muted
+                        ),
+                        ft.Text(
+                            "等待授权中…",
+                            size=META.size,
+                            color=palette.fg_muted,
+                            font_family=FONT_FAMILY,
+                        ),
+                    ],
+                    spacing=8,
+                    tight=True,
+                ),
+            ],
+            spacing=SPACE_MD,
+            tight=True,
+        )
+        self.dialog = dialogs.dialog(
+            palette,
+            title="使用 GitHub 登录",
+            body=[self.body],
+            actions=[
+                dialogs.button("取消", palette, on_cancel),
+            ],
         )
 
     def show_code(self, code: DeviceCode) -> None:
-        self.code.value = code.user_code
+        self.code_box.content.value = code.user_code
         self.link.text = code.verification_uri
         self.link.url = code.verification_uri
 
@@ -159,7 +189,7 @@ class SignInScreen:
         self.set_enabled(False)
 
         cancelled = threading.Event()
-        dialog = DeviceDialog(on_cancel=lambda ev: self.cancel(cancelled))
+        dialog = DeviceDialog(self.palette, on_cancel=lambda ev: self.cancel(cancelled))
 
         async def show_code(code: DeviceCode) -> None:
             if cancelled.is_set():

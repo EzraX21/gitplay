@@ -19,6 +19,7 @@ class FakePage:
     def __init__(self, brightness=ft.Brightness.LIGHT) -> None:
         self.controls: list[ft.Control] = []
         self.bgcolor = None
+        self.width: int | None = None
         self.platform_brightness = brightness
         self.dialogs: list[ft.Control] = []
         self.updates = 0
@@ -169,3 +170,23 @@ def test_brightness_change_rerenders_with_dark_palette(app: tuple[AppState, Fake
     page.platform_brightness = ft.Brightness.DARK
     state.on_brightness_change(None)
     assert page.bgcolor == DARK.canvas_default
+
+
+def test_resize_rerenders_only_when_the_content_column_changes(
+    app: tuple[AppState, FakePage], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    state, page = app
+    renders: list[None] = []
+    monkeypatch.setattr(state, "render_current", lambda: renders.append(None))
+
+    page.width = 1600  # still capped at 1280, so the column is unchanged
+    state.on_resize(None)
+    assert renders == []
+
+    page.width = 800
+    state.on_resize(None)
+    assert len(renders) == 1
+
+    page.width = 700
+    state.on_resize(None)
+    assert len(renders) == 2

@@ -120,6 +120,7 @@ def build(
     on_retry: Action | None = None,
     loading: bool = False,
     error: str | None = None,
+    window_width: int | None = None,
 ) -> ft.Control:
     private_count = sum(1 for repo in repos if repo.private)
     total_stars = sum(repo.stargazers_count for repo in repos)
@@ -255,4 +256,4 @@ def build(
         vertical_alignment=ft.CrossAxisAlignment.START,
     )
 
-    return shell(profile, palette, "/", body, on_navigate, on_logout)
+    return shell(profile, palette, "/", body, on_navigate, on_logout, window_width=window_width)
