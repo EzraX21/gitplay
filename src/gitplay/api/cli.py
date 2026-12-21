@@ -7,6 +7,7 @@ from gitplay.api import GitPlayError, login, logout
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Build the argparse tree for the ``gitplay`` command."""
     parser = argparse.ArgumentParser(prog="gitplay", description="浏览和管理你的 GitHub 仓库")
     sub = parser.add_subparsers(dest="command")
 
@@ -35,6 +36,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def run(args: argparse.Namespace) -> None:
+    """Dispatch one parsed command.
+
+    ``logout`` runs without a client; everything else signs in first so the
+    same token handling applies to every subcommand.
+    """
     if args.command == "logout":
         logout()
         print("已删除本地保存的令牌")
@@ -82,6 +88,7 @@ def run(args: argparse.Namespace) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Console entry point; returns the process exit code."""
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

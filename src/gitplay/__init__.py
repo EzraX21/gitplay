@@ -1,5 +1,6 @@
-"""GitPlay: a Flet desktop client for GitHub.
+"""GitPlay: GitHub in a desktop window, plus a small command line client.
 
-The GUI entry point is :mod:`gitplay.main` (``python -m gitplay.main``) and the
-command line lives in :mod:`gitplay.api.cli` (the ``gitplay`` console script).
+The desktop app is the Tauri shell in ``src-tauri/``, which opens github.com
+directly -- there is no hand-written UI. The Python package here is the
+command line (``gitplay`` console script) and the GitHub API client it uses.
 """

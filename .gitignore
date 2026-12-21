@@ -9,3 +9,7 @@ wheels/
 # Virtual environments
 .venv
 
+
+# Tauri / Rust
+src-tauri/target/
+src-tauri/gen/

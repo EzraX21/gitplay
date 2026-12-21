@@ -22,6 +22,11 @@ DEFAULT_POLL_INTERVAL = 5
 
 
 def client_id() -> str:
+    """The GitHub App client id: env var first, then the baked-in default.
+
+    Device flow has no client secret, so the id is not sensitive; it still can
+    be overridden so one checkout can talk to a different App.
+    """
     value = os.environ.get(CLIENT_ID_ENV, "").strip() or DEFAULT_CLIENT_ID.strip()
     if not value:
         raise AuthorizationError(

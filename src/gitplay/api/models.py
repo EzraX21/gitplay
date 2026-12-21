@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 
 def parse_timestamp(value: str | None) -> datetime | None:
+    """Parse an ISO timestamp; naive values are taken as UTC."""
     if value is None:
         return None
     parsed = datetime.fromisoformat(value)
@@ -13,6 +14,7 @@ def parse_timestamp(value: str | None) -> datetime | None:
 
 
 def expiry_after(seconds: int | None) -> datetime | None:
+    """An absolute expiry from GitHub's relative ``expires_in`` seconds."""
     if seconds is None:
         return None
     return datetime.now(UTC) + timedelta(seconds=int(seconds))
@@ -20,6 +22,8 @@ def expiry_after(seconds: int | None) -> datetime | None:
 
 @dataclass(frozen=True)
 class StoredToken:
+    """An access token plus what is needed to decide whether to refresh it."""
+
     access_token: str
     refresh_token: str | None = None
     expires_at: datetime | None = None
@@ -27,15 +31,18 @@ class StoredToken:
 
     @property
     def expired(self) -> bool:
+        """Whether the access token is past its expiry (no expiry = never)."""
         return self.expires_at is not None and self.expires_at <= datetime.now(UTC)
 
     @property
     def refreshable(self) -> bool:
+        """Whether a refresh token exists and has not expired itself."""
         if self.refresh_token is None:
             return False
         return self.refresh_expires_at is None or self.refresh_expires_at > datetime.now(UTC)
 
     def to_json(self) -> str:
+        """Serialise for the keyring; timestamps keep their timezone."""
         return json.dumps(
             {
                 "access_token": self.access_token,
@@ -49,6 +56,7 @@ class StoredToken:
 
     @classmethod
     def from_json(cls, raw: str) -> StoredToken:
+        """Inverse of :meth:`to_json`; raises ``KeyError``/``ValueError`` on junk."""
         data = json.loads(raw)
         return cls(
             access_token=data["access_token"],
@@ -60,6 +68,8 @@ class StoredToken:
 
 @dataclass(frozen=True)
 class DeviceCode:
+    """What GitHub returns when a device flow starts."""
+
     device_code: str
     user_code: str
     verification_uri: str

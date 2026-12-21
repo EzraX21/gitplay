@@ -1,14 +1,13 @@
 [project]
 name = "gitplay"
 version = "0.1.0"
-description = "Add your description here"
+description = "GitHub in a desktop window, plus a small CLI"
 readme = "README.md"
 authors = [
     { name = "ezrax21", email = "xjr119911@gmail.com" }
 ]
 requires-python = ">=3.13"
 dependencies = [
-    "flet[all]==1.1.4",
     "keyring>=25.7.0",
     "pygithub>=2.11.0",
     "requests>=2.34.2",
@@ -38,3 +37,15 @@ ignore = ["E501", "BLE001"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+
+[tool.pyright]
+# basedpyright defaults to its stricter "recommended" mode, which flags every
+# untyped Flet control as an unknown type (hundreds of warnings for a UI built
+# on an untyped library). Standard mode keeps real errors visible.
+typeCheckingMode = "standard"
+# Tests build duck-typed fakes (FakePage, fake PyGithub objects) on purpose, so
+# they do not type-check against the real Flet / PyGithub signatures. The
+# shipped code is checked.
+include = ["src"]
+exclude = ["**/__pycache__", ".venv"]
+reportMissingTypeStubs = false
