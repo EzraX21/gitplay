@@ -1,30 +1,42 @@
 # gitplay
 
-用 Flet 写的 GitHub 桌面客户端，通过 GitHub 的 Device Flow 登录，图形界面和命令行两种用法。
+把 GitHub 装进桌面窗口：桌面端用 Tauri 直接打开 github.com，**不自建界面**；
+另附一个 `gitplay` 命令行，用于在终端里看账号、列仓库、建仓库。
 
-## 环境要求
+## 桌面端
 
-- Python 3.13+
-- 一个启用了 **Device Flow** 的 GitHub App
+窗口里就是 github.com 本身 —— 登录、搜索、仓库页、Issues 全是 GitHub 自己的
+网页，所以永远和网页版一致。没有自绘 UI，也就没有"和 GitHub 对不上"的问题。
 
-## 安装
+### 依赖
+
+- Rust 1.77+
+- Linux 还需要 WebKit2GTK 的开发包：
+
+  ```bash
+  sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
+    libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+  ```
+
+### 运行 / 打包
+
+```bash
+cd src-tauri
+cargo run            # 开发运行
+cargo tauri build    # 打包（需要 tauri-cli）
+```
+
+窗口默认打开 <https://github.com>，可以在 `src-tauri/tauri.conf.json` 的
+`app.windows[0].url` 改成任意起始页（比如你的仓库列表）。
+
+## 命令行
+
+命令行仍然使用 GitHub 的 Device Flow 登录，令牌存系统钥匙串。
 
 ```bash
 uv sync
 export GITPLAY_GITHUB_CLIENT_ID=Iv23li...
-```
 
-client id 也可以直接写在 `src/gitplay/api/settings.py` 里。
-
-## 运行
-
-```bash
-python -m gitplay.main
-```
-
-## 命令行
-
-```bash
 gitplay whoami
 gitplay repos --visibility private --limit 10
 gitplay repo owner/name
@@ -32,47 +44,27 @@ gitplay create my-repo --private
 gitplay logout
 ```
 
+client id 也可以直接写在 `src/gitplay/api/settings.py` 里。
+
 ## 目录结构
 
-`src/gitplay/main.py` 是包内唯一留在顶层的模块，只负责建页面并交给 app 层；
-其余代码都在各自的子包里。
-
 ```
-src/gitplay/
-├── main.py          # 入口：python -m gitplay.main
-├── api/             # GitHub 客户端、鉴权、数据模型
-│   ├── auth.py        Device Flow、刷新令牌、取消
-│   ├── cli.py         argparse 命令行（`gitplay` 命令）
-│   ├── client.py      GitPlay 客户端：资料、仓库、创建
-│   ├── entities.py    RepoFilter、UserProfile、RepoSummary
-│   ├── errors.py      异常体系
-│   ├── models.py      StoredToken、DeviceCode
-│   ├── settings.py    端点地址、client id
-│   └── storage.py     令牌存入系统钥匙串
-├── app/             # 路由与页面状态
-│   └── state.py       AppState、登录/已登录切换
-├── pages/           # 各个界面
-│   ├── login.py       登录按钮与设备码弹窗
-│   ├── dashboard.py   账号概览：统计、最近活动、语言分布
-│   ├── repositories.py 可筛选的仓库列表
-│   └── repository.py   单个仓库详情
-└── ui/              # 共用的展示层
-    ├── components.py  卡片、标签、列表行、语言配色
-    ├── layout.py      顶栏与页面骨架
-    └── theme.py       GitHub Primer 配色，明暗两套
+src-tauri/          # 桌面壳：Tauri 窗口，直接加载 github.com
+├── tauri.conf.json   # 窗口标题、尺寸、起始 URL
+├── src/main.rs       # Tauri 入口
+└── icons/            # 应用图标
+web/                # Tauri 需要的占位前端（窗口用外部 URL，不加载它）
+src/gitplay/        # Python 命令行与 GitHub API 客户端
+└── api/
+    ├── auth.py        Device Flow、刷新令牌、取消
+    ├── cli.py         argparse 命令行（`gitplay` 命令）
+    ├── client.py      GitPlay 客户端：资料、仓库、创建
+    ├── entities.py    RepoFilter、UserProfile、RepoSummary
+    ├── errors.py      异常体系
+    ├── models.py      StoredToken、DeviceCode
+    ├── settings.py    端点地址、client id
+    └── storage.py     令牌存入系统钥匙串
 ```
-
-## 界面素材
-
-界面用的是 GitHub 自己的资源，不是仿制：
-
-- **配色与尺寸**：取自 [`@primer/primitives`](https://github.com/primer/primitives) 11.10.1，
-  `dist/docs/functional/themes/{light,dark}.json` 里的语义 token
-- **图标**：取自 [`@primer/octicons`](https://github.com/primer/octicons) 19.43.0 的 16px SVG（MIT）
-- **字体**：[Mona Sans](https://github.com/github/mona-sans) 可变字体，OFL-1.1，许可证见
-  `src/gitplay/assets/fonts/MonaSans-LICENSE.txt`
-
-字体和图标都在 `src/gitplay/assets/`，随包一起分发。
 
 ## 测试
 
@@ -88,6 +80,7 @@ CI runner 上和在有桌面的机器上跑出来是一样的。
 ```bash
 uv run ruff check .
 uv run ruff format --check .
+uv run basedpyright
 ```
 
-`pre-commit install` 会把同样的检查挂到每次提交前。
+`pre-commit install` 会把 ruff 的检查挂到每次提交前。

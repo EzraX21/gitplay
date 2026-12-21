@@ -9,6 +9,11 @@ from gitplay.api.settings import APP_NAME, KEYRING_ACCOUNT
 
 
 def load_token() -> StoredToken | None:
+    """Read the token from the system keyring, or ``None`` if absent.
+
+    A corrupt entry is deleted rather than raising: the user can always sign in
+    again, and a crash on startup would be worse.
+    """
     try:
         raw = keyring.get_password(APP_NAME, KEYRING_ACCOUNT)
     except KeyringError as exc:
@@ -23,6 +28,7 @@ def load_token() -> StoredToken | None:
 
 
 def save_token(token: StoredToken) -> None:
+    """Persist the token in the system keyring."""
     try:
         keyring.set_password(APP_NAME, KEYRING_ACCOUNT, token.to_json())
     except KeyringError as exc:
@@ -30,6 +36,7 @@ def save_token(token: StoredToken) -> None:
 
 
 def clear_token() -> None:
+    """Delete the stored token; a missing entry is not an error."""
     try:
         keyring.delete_password(APP_NAME, KEYRING_ACCOUNT)
     except PasswordDeleteError:

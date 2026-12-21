@@ -15,6 +15,12 @@ from gitplay.api.models import DeviceCode, StoredToken, expiry_after
 
 
 def post_form(url: str, payload: dict[str, str]) -> dict[str, Any]:
+    """POST a form and return the decoded JSON object.
+
+    GitHub's device-flow endpoints answer with ``application/json`` when asked,
+    so the ``Accept`` header matters: without it a failure comes back as HTML
+    and the caller cannot tell "denied" from "wrong client id".
+    """
     try:
         response = requests.post(
             url,
@@ -36,6 +42,12 @@ def post_form(url: str, payload: dict[str, str]) -> dict[str, Any]:
 
 
 def token_from_payload(payload: dict[str, Any]) -> StoredToken:
+    """Turn an access-token response into the stored shape.
+
+    ``expires_in`` / ``refresh_token_expires_in`` are relative seconds; they are
+    turned into absolute timestamps here so a stored token can be checked
+    without contacting GitHub.
+    """
     return StoredToken(
         access_token=payload["access_token"],
         refresh_token=payload.get("refresh_token"),
@@ -45,6 +57,7 @@ def token_from_payload(payload: dict[str, Any]) -> StoredToken:
 
 
 def request_device_code() -> DeviceCode:
+    """Ask GitHub for a device code and the user code to show the user."""
     payload = post_form(
         settings.DEVICE_CODE_URL,
         {"client_id": settings.client_id(), "scope": settings.OFFLINE_SCOPE},
@@ -54,11 +67,16 @@ def request_device_code() -> DeviceCode:
     ]
     if missing:
         raise AuthorizationError(f"申请设备码失败，缺少字段 {missing}: {payload}")
+    # The device code always carries a lifetime; fall back to the documented
+    # default and assert, so DeviceCode never receives None for expires_at.
+    lifetime = payload.get("expires_in", settings.DEFAULT_DEVICE_LIFETIME)
+    expires_at = expiry_after(int(lifetime))
+    assert expires_at is not None
     return DeviceCode(
         device_code=payload["device_code"],
         user_code=payload["user_code"],
         verification_uri=payload["verification_uri"],
-        expires_at=expiry_after(payload.get("expires_in", settings.DEFAULT_DEVICE_LIFETIME)),
+        expires_at=expires_at,
         interval=int(payload.get("interval", settings.DEFAULT_POLL_INTERVAL)),
     )
 
@@ -70,6 +88,13 @@ def poll_for_token(
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     should_stop: Callable[[], bool] = lambda: False,
 ) -> StoredToken:
+    """Poll until the user authorises the device, or the code expires.
+
+    GitHub answers ``authorization_pending`` while waiting, ``slow_down`` when
+    the client is too eager, and a token once the user confirms. ``on_code``
+    shows the code (default: print it and open the browser); ``should_stop`` is
+    polled between attempts so a cancelled dialog aborts promptly.
+    """
     if on_code is None:
         on_code = _prompt_code
     on_code(code)
@@ -110,6 +135,11 @@ def poll_for_token(
 
 
 def refresh(stored: StoredToken) -> StoredToken:
+    """Exchange a refresh token for a new access token.
+
+    Device-flow refresh tokens reject a ``client_secret``; sending one makes
+    GitHub answer with an auth error, so only the client id goes along.
+    """
     if stored.refresh_token is None:
         raise AuthorizationError("没有可用的 refresh token")
     # Device-flow refresh tokens reject a client_secret; sending one returns an auth error.
@@ -127,6 +157,7 @@ def refresh(stored: StoredToken) -> StoredToken:
 
 
 def _prompt_code(code: DeviceCode) -> None:
+    """CLI default for showing the code: print it and open the browser."""
     print(f"请在浏览器打开 {code.verification_uri}")
     print(f"输入验证码 {code.user_code}")
     webbrowser.open(code.verification_uri)
@@ -136,6 +167,12 @@ def resolve_token(
     on_code: Callable[[DeviceCode], None] | None = None,
     should_stop: Callable[[], bool] = lambda: False,
 ) -> StoredToken:
+    """Get a usable token: reuse the stored one, refresh it, or sign in again.
+
+    Order matters: a valid stored token avoids a round trip; an expired one
+    with a live refresh token is refreshed silently; anything else falls back
+    to the device flow (which is the only interactive path).
+    """
     stored = storage.load_token()
     if stored is not None and not stored.expired:
         return stored
@@ -155,4 +192,5 @@ def resolve_token(
 
 
 def logout() -> None:
+    """Forget the stored token (best effort: a missing keyring entry is fine)."""
     storage.clear_token()

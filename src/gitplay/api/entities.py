@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 Visibility = Literal["all", "public", "private"]
 Affiliation = Literal["owner", "collaborator", "organization_member"]
@@ -26,12 +26,17 @@ class RepoFilter:
     direction: Direction | None = None
 
     def __post_init__(self) -> None:
+        """Reject the filter combination GitHub refuses with a 422."""
+        # GitHub rejects the combination server-side with a 422; fail early and
+        # locally so the mistake surfaces where it was made.
         if self.type is not None and (self.visibility is not None or self.affiliation is not None):
             raise ValueError("type cannot be combined with visibility or affiliation")
 
 
 @dataclass(frozen=True)
 class UserProfile:
+    """The fields the UI shows for the signed-in account."""
+
     login: str
     name: str | None
     avatar_url: str
@@ -43,6 +48,12 @@ class UserProfile:
 
 @dataclass(frozen=True)
 class RepoSummary:
+    """Everything a repository row or detail page needs, already flattened.
+
+    PyGithub objects are lazy and heavy; this is a plain snapshot so pages do
+    not need the network (or the library) to render.
+    """
+
     full_name: str
     name: str
     owner: str
@@ -63,7 +74,8 @@ class RepoSummary:
     pushed_at: datetime | None
 
 
-def user_profile(user) -> UserProfile:
+def user_profile(user: Any) -> UserProfile:
+    """Flatten a PyGithub user object into a ``UserProfile``."""
     return UserProfile(
         login=user.login,
         name=user.name,
@@ -75,7 +87,8 @@ def user_profile(user) -> UserProfile:
     )
 
 
-def repo_summary(repo) -> RepoSummary:
+def repo_summary(repo: Any) -> RepoSummary:
+    """Flatten a PyGithub repository object into a ``RepoSummary``."""
     return RepoSummary(
         full_name=repo.full_name,
         name=repo.name,
