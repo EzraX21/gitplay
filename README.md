@@ -9,11 +9,24 @@ Issues 全是 GitHub 自己的网页。没有自绘界面，所以不会和网�
 ## 依赖
 
 - Rust 1.77+
-- Linux 需要 WebKit2GTK 开发包：
+- Linux 需要 WebKit2GTK 4.1 的开发包（`-dev`，不是运行时包）：
 
   ```bash
-  sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
+  sudo apt install libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1-dev \
+    libsoup-3.0-dev build-essential curl wget file \
     libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+  ```
+
+  `libwebkit2gtk-4.1-dev` 本身会拉 `libjavascriptcoregtk-4.1-dev` 和
+  `libsoup-3.0-dev`，这里显式列出来，是为了装不齐时一眼能看出缺哪个。
+
+  **编译时报 `Package 'javascriptcoregtk-4.1' was not found` 或
+  `Package 'webkit2gtk-4.1' was not found`**：说明只装了运行时（`libwebkit2gtk-4.1-0`）
+  或装成了 4.0 版本。装上对应的 dev 包即可：
+
+  ```bash
+  sudo apt install libjavascriptcoregtk-4.1-dev libwebkit2gtk-4.1-dev
+  pkg-config --modversion webkit2gtk-4.1   # 有输出就对了
   ```
 
 ## 运行
